@@ -2,7 +2,7 @@ FROM gradle:jdk25-alpine AS builder
 
 WORKDIR /source
 
-#Copy webhook-api sources
+#Copy webhook-service sources
 COPY ./webhook-service/settings.gradle.kts ./settings.gradle.kts
 COPY ./webhook-service/src ./src
 COPY ./webhook-service/openapi ./openapi

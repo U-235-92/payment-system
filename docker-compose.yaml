@@ -6,8 +6,6 @@ services:
       context: .
       dockerfile: ./individuals-api/Dockerfile
     image: u23592/individuals-api:1.0.0
-    env_file:
-      - ./individuals-api/.env
     ports:
       - "8081:8081"
     networks:
@@ -44,8 +42,6 @@ services:
       context: .
       dockerfile: ./person-service/Dockerfile
     image: u23592/person-service:1.0.0
-    env_file:
-      - ./person-service/.env
     ports:
       - "8082:8082"
     networks:
@@ -82,8 +78,6 @@ services:
       context: .
       dockerfile: ./transaction-service/Dockerfile
     image: u23592/transaction-service:1.0.0
-    env_file:
-      - ./transaction-service/.env
     ports:
       - "8083:8083"
     networks:
@@ -126,8 +120,6 @@ services:
       context: .
       dockerfile: ./wallet-service/Dockerfile
     image: u23592/wallet-service:1.0.0
-    env_file:
-      - ./wallet-service/.env
     ports:
       - "8084:8084"
     networks:
@@ -168,8 +160,6 @@ services:
       context: .
       dockerfile: ./currency-rate-service/Dockerfile
     image: u23592/currency-rate-service:1.0.0
-    env_file:
-      - ./currency-rate-service/.env
     ports:
       - "8085:8085"
     networks:
@@ -203,8 +193,6 @@ services:
       context: .
       dockerfile: ./fake-payment-provider-service/Dockerfile
     image: u23592/fake-payment-provider-service:1.0.0
-    env_file:
-      - ./fake-payment-provider-service/.env
     ports:
       - "8086:8086"
     networks:
@@ -234,8 +222,6 @@ services:
       context: .
       dockerfile: ./payment-service/Dockerfile
     image: u23592/payment-service:1.0.0
-    env_file:
-      - ./payment-service/.env
     ports:
       - "8087:8087"
     networks:
@@ -265,8 +251,6 @@ services:
       context: .
       dockerfile: ./webhook-service/Dockerfile
     image: u23592/webhook-service:1.0.0
-    env_file:
-      - ./webhook-service/.env
     ports:
       - "8088:8088"
     networks:

@@ -2,7 +2,7 @@ FROM gradle:jdk25-alpine AS builder
 
 WORKDIR /source
 
-#Copy transaction-api sources
+#Copy transaction-service sources
 COPY ./transaction-service/settings.gradle.kts ./settings.gradle.kts
 COPY ./transaction-service/src ./src
 COPY ./transaction-service/openapi ./openapi

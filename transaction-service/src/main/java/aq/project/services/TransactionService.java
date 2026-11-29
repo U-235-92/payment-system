@@ -392,6 +392,7 @@ public class TransactionService {
             case DEPOSIT -> {
                 DepositWalletRequestDto dto = new DepositWalletRequestDto()
                         .walletId(transaction.getWalletId())
+                        .operationId(UUID.randomUUID())
                         .amount(transaction.getWalletAmount())
                         .currencyCode(transaction.getCurrencyCode());
 
@@ -403,6 +404,7 @@ public class TransactionService {
             case WITHDRAWAL -> {
                 WithdrawalWalletRequestDto dto = new WithdrawalWalletRequestDto()
                         .walletId(transaction.getWalletId())
+                        .operationId(UUID.randomUUID())
                         .amount(transaction.getWalletAmount())
                         .currencyCode(transaction.getCurrencyCode());
 

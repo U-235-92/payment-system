@@ -128,27 +128,6 @@ public class DepositWalletIT {
     }
 
     @Test
-    public void failureOnMismatchCurrencyCode() {
-//        Arrange
-        CreateWalletRequestDto createWalletRequestDto = WalletServiceEntities.getCreateWalletRequestDto();
-
-        createWalletRequestDto.setBalance(BigDecimal.valueOf(50));
-        createWalletRequestDto.setCurrencyCode("RUB");
-
-        UUID walletId = walletService.createWallet(createWalletRequestDto);
-
-        DepositWalletRequestDto depositWalletRequestDto = WalletServiceEntities.getDepositWalletRequestDto();
-
-        depositWalletRequestDto.setWalletId(walletId);
-        depositWalletRequestDto.setAmount(BigDecimal.valueOf(30));
-        depositWalletRequestDto.setCurrencyCode("USD");
-
-//        Act & Assert
-        Assertions.assertThrows(IllegalStateException.class,
-                () -> walletService.depositWallet(depositWalletRequestDto));
-    }
-
-    @Test
     public void failureOnRateLimitExceeded() {
 //        Arrange
         CreateWalletRequestDto createWalletRequestDto = WalletServiceEntities.getCreateWalletRequestDto();

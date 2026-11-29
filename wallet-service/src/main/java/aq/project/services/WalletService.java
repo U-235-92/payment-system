@@ -163,18 +163,9 @@ public class WalletService {
 
         UUID walletId = depositWalletRequestDto.getWalletId();
 
-        String requestCurrencyCode = depositWalletRequestDto.getCurrencyCode();
-
         log.debug(">>>>> Received request to deposit wallet with id: [{}]", walletId);
 
         Wallet wallet = getWalletWithLock(walletId);
-
-        String walletCurrencyCode = wallet.getWalletType().getCurrencyCode();
-
-        if(!walletCurrencyCode.equals(requestCurrencyCode))
-            throw new IllegalStateException(String.format(
-                    "Received request with mismatch request currency code: [%s] and wallet currency code: [%s] " +
-                            "for wallet with id: [%s]", requestCurrencyCode, walletCurrencyCode, wallet.getId()));
 
         WalletOperation walletOperation = operationMapper.toWalletOperation(depositWalletRequestDto);
 
@@ -245,18 +236,9 @@ public class WalletService {
 
         UUID walletId = withdrawalWalletRequestDto.getWalletId();
 
-        String requestCurrencyCode = withdrawalWalletRequestDto.getCurrencyCode();
-
         log.debug(">>>>> Received request to withdrawal wallet with id: [{}]", walletId);
 
         Wallet wallet = getWalletWithLock(walletId);
-
-        String walletCurrencyCode = wallet.getWalletType().getCurrencyCode();
-
-        if(!walletCurrencyCode.equals(requestCurrencyCode))
-            throw new IllegalStateException(String.format(
-                    "Received request with mismatch request currency code: [%s] and wallet currency code: [%s] " +
-                            "for wallet with id: [%s]", requestCurrencyCode, walletCurrencyCode, wallet.getId()));
 
         WalletOperation walletOperation = operationMapper.toWalletOperation(withdrawalWalletRequestDto);
 
@@ -333,8 +315,6 @@ public class WalletService {
                     walletOperationOptional.get().getTargetWallet().getId()
             );
 
-        String requestCurrencyCode = transferWalletRequestDto.getCurrencyCode();
-
         UUID sourceWalletId = transferWalletRequestDto.getSourceWalletId();
         UUID targetWalletId = transferWalletRequestDto.getTargetWalletId();
 
@@ -343,19 +323,6 @@ public class WalletService {
 
         Wallet sourceWallet = getWalletWithLock(sourceWalletId);
         Wallet targetWallet = getWalletWithLock(targetWalletId);
-
-        String sourceWalletCurrencyCode = sourceWallet.getWalletType().getCurrencyCode();
-        String targetWalletCurrencyCode = targetWallet.getWalletType().getCurrencyCode();
-
-        if(!sourceWalletCurrencyCode.equals(requestCurrencyCode))
-            throw new IllegalStateException(String.format(
-                    "Received request with mismatch request currency code: [%s] and wallet currency code: [%s] " +
-                            "for wallet with id: [%s]", requestCurrencyCode, sourceWalletCurrencyCode, sourceWallet.getId()));
-
-        if(!targetWalletCurrencyCode.equals(requestCurrencyCode))
-            throw new IllegalStateException(String.format(
-                    "Received request with mismatch request currency code: [%s] and wallet currency code: [%s] " +
-                            "for wallet with id: [%s]", requestCurrencyCode, sourceWalletCurrencyCode, targetWallet.getId()));
 
         WalletOperation walletOperation = operationMapper.toWalletOperation(transferWalletRequestDto);
 

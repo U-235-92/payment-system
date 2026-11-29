@@ -47,6 +47,11 @@ spring:
   flyway:
     enabled: false
 
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        enabled: false
+
 resilience4j:
   ratelimiter:
     instances:

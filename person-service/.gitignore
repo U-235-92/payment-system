@@ -6,3 +6,4 @@ build
 
 # Ignore .env files
 .env
+dev.env

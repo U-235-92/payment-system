@@ -7,6 +7,7 @@ COPY ./person-service/settings.gradle.kts ./settings.gradle.kts
 COPY ./person-service/src ./src
 COPY ./person-service/openapi ./openapi
 COPY ./person-service/build.gradle.kts ./build.gradle.kts
+COPY ./person-service/dev.env ./.env
 
 #Build project
 RUN gradle --no-daemon clean bootJar -x test
@@ -19,8 +20,5 @@ WORKDIR /app
 
 COPY --from=builder /source/build/libs/*.jar ./person-service.jar
 
-#Spring env:
-ENV SPRING_PROFILES_ACTIVE=prod
-
 EXPOSE 8082
-ENTRYPOINT ["java", "-jar", "person-service.jar"]
+ENTRYPOINT ["java", "-jar", "person-service.jar", "--spring.profiles.active=prod"]

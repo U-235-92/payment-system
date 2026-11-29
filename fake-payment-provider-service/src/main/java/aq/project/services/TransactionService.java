@@ -169,7 +169,7 @@ public class TransactionService {
     }
 
     private TransactionInfoResponseDto getTransactionInfoRateLimiterFallback(
-            Long id,
+            UUID id,
             Authentication authentication,
             RequestNotPermitted exception
     ) throws Exception {

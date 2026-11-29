@@ -37,6 +37,11 @@ spring:
     active:
       - dev
 
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        enabled: false
+
 resilience4j:
   retry:
     instances:

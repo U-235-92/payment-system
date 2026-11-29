@@ -166,7 +166,7 @@ public class PayoutService {
     }
 
     private PayoutInfoResponseDto getPayoutInfoRateLimiterFallback(
-            Long id,
+            UUID id,
             Authentication authentication,
             RequestNotPermitted exception
     ) throws Exception {

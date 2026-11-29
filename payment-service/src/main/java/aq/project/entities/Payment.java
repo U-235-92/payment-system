@@ -26,7 +26,7 @@ public class Payment {
     private Long id;
 
     @Column(name = "external_id")
-    private Long externalId;
+    private UUID externalId;
 
     @Column(name = "payment_id", unique = true)
     private UUID paymentId;

@@ -71,7 +71,7 @@ public class PayoutService {
                     "with body: {}", payoutInfoResponseDto);
 
             if(payoutInfoResponseDto != null) {
-                Long payoutId = payoutInfoResponseDto.getId();
+                UUID payoutId = payoutInfoResponseDto.getId();
 
                 payment.setExternalId(payoutId);
                 payment.processing();

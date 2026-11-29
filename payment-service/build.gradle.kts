@@ -109,7 +109,7 @@ val dependencyVersionMap = mapOf(
 	"common-utils" to "5.4.0",
 
 //	Fake payment provider service API specification
-	"fake-payment-provider-service-api-specification" to "7.0.5-dev"
+	"fake-payment-provider-service-api-specification" to "7.0.7-dev"
 )
 
 dependencies {

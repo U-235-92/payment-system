@@ -71,7 +71,7 @@ public class TransactionService {
                     "with body: {}", transactionInfoResponseDto);
 
             if(transactionInfoResponseDto != null) {
-                Long transactionId = transactionInfoResponseDto.getId();
+                UUID transactionId = transactionInfoResponseDto.getId();
 
                 payment.setExternalId(transactionId);
                 payment.processing();

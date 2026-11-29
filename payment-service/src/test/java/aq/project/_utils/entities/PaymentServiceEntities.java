@@ -19,7 +19,7 @@ public abstract class PaymentServiceEntities {
     public static PayoutInfoResponseDto getPayoutInfoResponseDto() {
         PayoutInfoResponseDto payoutInfoResponseDto = new PayoutInfoResponseDto();
 
-        payoutInfoResponseDto.setId(1L);
+        payoutInfoResponseDto.setId(UUID.randomUUID());
         payoutInfoResponseDto.setMerchantId(UUID.randomUUID().toString());
         payoutInfoResponseDto.setAmount(BigDecimal.valueOf(85.58));
         payoutInfoResponseDto.setCurrencyCode("RUB");

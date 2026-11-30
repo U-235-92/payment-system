@@ -56,52 +56,71 @@ spring:
             admin-secret: RGybolPwVl7FMtZDyZCn6owhkY3ewtam
 
 resilience4j:
+  retry:
+    instances:
+      login-person-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      create-person-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      update-person-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      delete-person-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      create-wallet-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      get-wallet-currency-code-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      init-transaction-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      confirm-transaction-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      get-transaction-status-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
+      get-transactions-retry:
+        max-attempts: 3
+        wait-duration: 500ms
+        exponential-backoff-multiplier: 1.5
+        fail-after-max-attempts: true
+
   circuitbreaker:
     instances:
-      create-wallet-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
       get-wallet-info-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-      get-wallet-currency-code-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-
-      init-transaction-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-      confirm-transaction-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-      get-transaction-status-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-      get-transactions-circuitbreaker:
         sliding-window-type: COUNT_BASED
         sliding-window-size: 100
         minimum-number-of-calls: 10
@@ -110,38 +129,6 @@ resilience4j:
         slow-call-rate-threshold: 50
 
       get-payment-methods-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-
-      login-person-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-
-      create-person-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-
-      update-person-circuitbreaker:
-        sliding-window-type: COUNT_BASED
-        sliding-window-size: 100
-        minimum-number-of-calls: 10
-        failure-rate-threshold: 50
-        slow-call-duration-threshold: 10s
-        slow-call-rate-threshold: 50
-
-      delete-person-circuitbreaker:
         sliding-window-type: COUNT_BASED
         sliding-window-size: 100
         minimum-number-of-calls: 10
@@ -162,9 +149,11 @@ resilience4j:
       create-wallet-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
+
       get-wallet-info-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
+
       get-wallet-currency-code-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
@@ -172,12 +161,15 @@ resilience4j:
       init-transaction-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
+
       confirm-transaction-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
+
       get-transaction-status-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
+
       get-transactions-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100

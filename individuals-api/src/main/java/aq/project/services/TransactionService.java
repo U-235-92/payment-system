@@ -5,8 +5,8 @@ import aq.project.dto.*;
 import aq.project.exceptions.FallbackOperationException;
 import aq.project.transaction_service.TransactionApiClient;
 import aq.project.utils.telemetry.TraceFactory;
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,12 +39,12 @@ public class TransactionService {
 
     private final TransactionApiClient transactionClient;
 
-    @RateLimiter(
-            name = "init-transaction-rate-limiter",
+    @Retry(
+            name = "init-transaction-retry",
             fallbackMethod = "initTransactionFallback"
     )
-    @CircuitBreaker(
-            name = "init-transaction-circuitbreaker",
+    @RateLimiter(
+            name = "init-transaction-rate-limiter",
             fallbackMethod = "initTransactionFallback"
     )
     public Mono<InitTransactionResponseDto> initTransaction(
@@ -95,12 +95,12 @@ public class TransactionService {
         });
     }
 
-    @RateLimiter(
-            name = "confirm-transaction-rate-limiter",
+    @Retry(
+            name = "confirm-transaction-retry",
             fallbackMethod = "confirmTransactionFallback"
     )
-    @CircuitBreaker(
-            name = "confirm-transaction-circuitbreaker",
+    @RateLimiter(
+            name = "confirm-transaction-rate-limiter",
             fallbackMethod = "confirmTransactionFallback"
     )
     public Mono<UUID> confirmTransaction(
@@ -151,12 +151,12 @@ public class TransactionService {
         });
     }
 
-    @RateLimiter(
-            name = "get-transaction-status-rate-limiter",
+    @Retry(
+            name = "get-transaction-status-retry",
             fallbackMethod = "getTransactionStatusFallback"
     )
-    @CircuitBreaker(
-            name = "get-transaction-status-circuitbreaker",
+    @RateLimiter(
+            name = "get-transaction-status-rate-limiter",
             fallbackMethod = "getTransactionStatusFallback"
     )
     public Mono<TransactionStatus> getTransactionStatus(
@@ -186,12 +186,12 @@ public class TransactionService {
         });
     }
 
-    @RateLimiter(
-            name = "get-transactions-rate-limiter",
+    @Retry(
+            name = "get-transactions-retry",
             fallbackMethod = "getTransactionsFallback"
     )
-    @CircuitBreaker(
-            name = "get-transactions-circuitbreaker",
+    @RateLimiter(
+            name = "get-transactions-rate-limiter",
             fallbackMethod = "getTransactionsFallback"
     )
     public Mono<Flux<TransactionInfoResponseDto>> getTransactions(

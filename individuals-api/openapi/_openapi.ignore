@@ -10,6 +10,8 @@
 **/openapi/person-service/src/main/java/aq/project/dto/CreatePersonRequestDto.java
 **/openapi/person-service/src/main/java/aq/project/dto/UpdatePersonRequestDto.java
 **/openapi/person-service/src/main/java/aq/project/dto/PersonInfoResponseDto.java
+**/openapi/person-service/src/main/java/aq/project/dto/CountryDto.java
+**/openapi/person-service/src/main/java/aq/project/dto/AddressDto.java
 **/openapi/person-service/src/main/java/aq/project/dto/ErrorDto.java
 
 **/openapi/transaction-service/src/main/java/aq/project/dto/InitTransactionRequestDto.java
@@ -24,8 +26,6 @@
 **/openapi/wallet-service/src/main/java/aq/project/dto/ErrorDto.java
 
 **/openapi/individuals-api-service/src/main/java/aq/project/dto/PaymentType.java
-**/openapi/individuals-api-service/src/main/java/aq/project/dto/AddressDto.java
-**/openapi/individuals-api-service/src/main/java/aq/project/dto/CountryDto.java
 **/openapi/individuals-api-service/src/main/java/aq/project/dto/PersonServiceOperation.java
 **/openapi/individuals-api-service/src/main/java/aq/project/dto/UndoDeletePersonRequestDto.java
 **/openapi/individuals-api-service/src/main/java/aq/project/dto/UndoOperationStatus.java

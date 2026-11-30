@@ -126,7 +126,7 @@ val dependencyVersionMap = mapOf(
 	"transaction-service-api-specification" to "7.0.10-dev",
 
 //	Wallet service API specification
-	"wallet-service-api-specification" to "7.0.4-dev",
+	"wallet-service-api-specification" to "7.0.8-dev",
 
 //	Payment service API specification
 	"payment-service-api-specification" to "7.0.6-dev",

@@ -8,6 +8,7 @@ import aq.project.utils.telemetry.TraceFactory;
 import aq.project.wallet_service.WalletApiClient;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,12 +33,12 @@ public class WalletService {
 
     private final KeycloakServiceClientFacade keycloakClient;
 
-    @RateLimiter(
-            name = "create-wallet-rate-limiter",
+    @Retry(
+            name = "create-wallet-circuitbreaker",
             fallbackMethod = "createWalletFallback"
     )
-    @CircuitBreaker(
-            name = "create-wallet-circuitbreaker",
+    @RateLimiter(
+            name = "create-wallet-rate-limiter",
             fallbackMethod = "createWalletFallback"
     )
     public Mono<UUID> createWallet(
@@ -100,12 +101,12 @@ public class WalletService {
         });
     }
 
-    @RateLimiter(
-            name = "get-wallet-currency-code-rate-limiter",
+    @Retry(
+            name = "get-wallet-currency-code-retry",
             fallbackMethod = "getWalletCurrencyCodeFallback"
     )
-    @CircuitBreaker(
-            name = "get-wallet-currency-code-circuitbreaker",
+    @RateLimiter(
+            name = "get-wallet-currency-code-rate-limiter",
             fallbackMethod = "getWalletCurrencyCodeFallback"
     )
     public Mono<String> getWalletCurrencyCode(
@@ -117,7 +118,7 @@ public class WalletService {
                 .flatMap(response -> Mono.just(Objects.requireNonNull(response.getBody())));
     }
 
-    private Mono<String> getWalletCurrencyCode(
+    private Mono<String> getWalletCurrencyCodeFallback(
             UUID walletId,
             Exception exception
     ) {

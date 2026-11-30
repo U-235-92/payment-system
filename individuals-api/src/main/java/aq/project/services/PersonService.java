@@ -7,6 +7,7 @@ import aq.project.person_service.PersonApiClient;
 import aq.project.utils.telemetry.TraceFactory;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -39,12 +40,12 @@ public class PersonService {
 
     private final KeycloakServiceClientFacade keycloakClient;
 
-    @RateLimiter(
-            name = "login-person-rate-limiter",
+    @Retry(
+            name = "login-person-retry",
             fallbackMethod = "loginPersonFallback"
     )
-    @CircuitBreaker(
-            name = "login-person-circuitbreaker",
+    @RateLimiter(
+            name = "login-person-rate-limiter",
             fallbackMethod = "loginPersonFallback"
     )
     public Mono<TokenResponseDto> loginPerson(
@@ -75,12 +76,12 @@ public class PersonService {
         });
     }
 
-    @RateLimiter(
-            name = "create-person-rate-limiter",
+    @Retry(
+            name = "create-person-retry",
             fallbackMethod = "createPersonFallback"
     )
-    @CircuitBreaker(
-            name = "create-person-circuitbreaker",
+    @RateLimiter(
+            name = "create-person-rate-limiter",
             fallbackMethod = "createPersonFallback"
     )
     public Mono<TokenResponseDto> createPerson(
@@ -133,12 +134,12 @@ public class PersonService {
                 .then();
     }
 
-    @RateLimiter(
-            name = "update-person-rate-limiter",
+    @Retry(
+            name = "update-person-retry",
             fallbackMethod = "updatePersonFallback"
     )
-    @CircuitBreaker(
-            name = "update-person-circuitbreaker",
+    @RateLimiter(
+            name = "update-person-rate-limiter",
             fallbackMethod = "updatePersonFallback"
     )
     public Mono<Void> updatePerson(
@@ -215,12 +216,12 @@ public class PersonService {
         return undoUpdatePersonRequestDto;
     }
 
-    @RateLimiter(
-            name = "delete-person-rate-limiter",
+    @Retry(
+            name = "delete-person-retry",
             fallbackMethod = "deletePersonFallback"
     )
-    @CircuitBreaker(
-            name = "delete-person-circuitbreaker",
+    @RateLimiter(
+            name = "delete-person-rate-limiter",
             fallbackMethod = "deletePersonFallback"
     )
     public Mono<Void> deletePerson(

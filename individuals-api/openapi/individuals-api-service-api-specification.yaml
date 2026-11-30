@@ -851,6 +851,18 @@ components:
         confirm_password:
           type: string
           x-extra-annotation: "@jakarta.validation.constraints.NotBlank"
+        country:
+          $ref: "#/components/schemas/CountryDto"
+        address:
+          $ref: "#/components/schemas/AddressDto"
+
+    AddressDto:
+      allOf:
+        - $ref: "./person-service-api-specification.yaml#/components/schemas/AddressDto"
+
+    CountryDto:
+      allOf:
+        - $ref: "./person-service-api-specification.yaml#/components/schemas/CountryDto"
 
     UpdatePersonRequestDto:
       allOf:

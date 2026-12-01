@@ -52,7 +52,7 @@ public class GetRateProvidersIT {
     }
 
     @Test
-    public void successGetRateProviderInfo() {
+    public void successGetRateProviders() {
 //        Arrange
         RateProviderResponseDto rateProviderResponseDto = CurrencyRateServiceEntities.getRateProviderResponseDto();
 

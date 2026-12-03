@@ -1,6 +1,3 @@
-server:
-  port: ${SERVICE_PORT}
-
 management:
   opentelemetry:
     tracing:
@@ -8,37 +5,31 @@ management:
         otlp:
           endpoint: ${OTEL_COLLECTOR_URI} # OTEL collector URI
 spring:
-  profiles:
-    active:
-      - ${PROFILE}
-
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${JWT_ISSUER_URI}
-          jwk-set-uri: ${JWT_JWK_SET_URI}
+          jwk-set-uri: ${JWK_SET_URI}
 
   datasource:
-    url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
-    driver-class-name: ${DB_DRIVER_CLASS_NAME}
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://${DB_HOST}:${DB_PORT}/${DB_NAME}
 
   flyway:
     enabled: true
     baseline-version: 1
     baseline-on-migrate: true
-    url: ${FLYWAY_DB_URL}
-    user: ${FLYWAY_DB_USERNAME}
-    password: ${FLYWAY_DB_PASSWORD}
     default-schema: person # Дом для Flyway (там хранятся таблицы, специфичные для Flyway)
     schemas: # Маршруты поиска, где первая схема определяет рабочее пространство имен (квартира [схема] в доме [БД])
       - person
       - public
 
   jpa:
+    show-sql: false
     generate-ddl: false
-    database-platform: ${JPA_DB_PLATFORM}
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: validate

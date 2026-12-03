@@ -1,6 +1,3 @@
-server:
-  port: ${SERVICE_PORT}
-
 logging:
   level:
     root: info
@@ -18,15 +15,15 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: ${JWT_ISSUER_URI}
-          jwk-set-uri: ${JWT_JWK_SET_URI}
+          jwk-set-uri: ${JWK_SET_URI}
 
   flyway:
     driver-class-name:
     default-schema: public
-    baseline-version: ${FLYWAY_DB_BASELINE_VERSION}
+    baseline-version: 1
     baseline-on-migrate: true
     create-schemas: true
-    locations: ${FLYWAY_MIGRATION_SCRIPT_PATH}
+    locations: 'classpath:db/migration'
     clean-disabled: false
 
   datasource:
@@ -36,7 +33,7 @@ spring:
   jpa:
     show-sql: false
     generate-ddl: false
-    database-platform: ${DB_DIALECT}
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: validate
 

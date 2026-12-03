@@ -1,6 +1,3 @@
-server:
-  port: ${SERVICE_PORT}
-
 logging:
   level:
     root: info
@@ -18,13 +15,6 @@ management:
           endpoint: ${OTEL_COLLECTOR_URI}
 
 spring:
-  profiles:
-    active:
-      - ${PROFILE}
-
-  application:
-    name: ${SERVICE_NAME}
-
   security:
     oauth2:
       resourceserver:

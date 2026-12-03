@@ -2,9 +2,6 @@ logging:
   level:
     root: info
 
-server:
-  port: ${SERVICE_PORT}
-
 management:
   opentelemetry:
     tracing:
@@ -41,8 +38,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: ${OAUTH2_JWT_ISSUER_URI}
-          jwk-set-uri: ${OAUTH2_JWT_JWK_SET_URI}
+          issuer-uri: ${JWT_ISSUER_URI}
+          jwk-set-uri: ${JWK_SET_URI}
 
 app:
   service:

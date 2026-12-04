@@ -17,7 +17,7 @@ import java.util.concurrent.CompletableFuture;
 @RequiredArgsConstructor
 public class WebhookEventKafkaProducer {
 
-    @Value("${app.kafka.topics.payment-status-update-response}")
+    @Value("${app.kafka.topics.payment-status-update}")
     private String paymentStatusUpdateResponseTopic;
 
     private final CallbackService callbackService;

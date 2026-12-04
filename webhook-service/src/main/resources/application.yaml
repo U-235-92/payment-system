@@ -63,8 +63,8 @@ app:
 
   kafka:
     topics:
-      payment-status-update-response:
-        name: payment_status_update_response
+      payment-status-update:
+        name: payment.status.updated
         partitions: 3
         replicas: 3
         min_insync_replicas: 2

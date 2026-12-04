@@ -22,7 +22,7 @@ public class WebhookEventKafkaProducer {
 
     private final WebhookMapper webhookMapper = WebhookMapper.INSTANCE;
 
-    @Value("${app.kafka.topics.payment-status-update-response.name}")
+    @Value("${app.kafka.topics.payment-status-update.name}")
     private String paymentStatusUpdateResponseTopic;
 
     private final CallbackService callbackService;

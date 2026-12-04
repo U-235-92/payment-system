@@ -14,10 +14,10 @@ public class KafkaConfiguration {
     private final KafkaTopicProperties kafkaTopicProperties;
 
     @Bean
-    public NewTopic paymentStatusUpdateResponseTopic() {
+    public NewTopic paymentStatusUpdateTopic() {
         KafkaTopicProperties.KafkaTopicConfiguration config = kafkaTopicProperties
                 .getTopics()
-                .get("payment-status-update-response");
+                .get("payment-status-update");
         return createTopic(config);
     }
 

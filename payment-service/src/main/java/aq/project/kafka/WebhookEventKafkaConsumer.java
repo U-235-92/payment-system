@@ -27,7 +27,7 @@ public class WebhookEventKafkaConsumer {
     private final TraceContext traceContext;
 
     @Transactional
-    @KafkaListener(topics = "${app.kafka.topics.payment-status-update-response}")
+    @KafkaListener(topics = "${app.kafka.topics.payment-status-update}")
     public void onWebhookEvent(
             WebhookEvent webhookEvent,
             Acknowledgment acknowledgment

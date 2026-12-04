@@ -10,7 +10,7 @@ servers:
   - url: http://webhook-service:8088
 
 paths:
-  /api/v1/webhook/payment-provider:
+  /api/v1/webhooks/payment-provider:
     post:
       summary: Incoming notification about status of payout/transaction (success/fail). Request validates by its signature
       security: [ ]

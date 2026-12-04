@@ -23,7 +23,7 @@ public class WebhookEventKafkaConsumerAspect {
     @Value("${spring.application.name}")
     private String serviceName;
 
-    @Value("${app.kafka.topics.payment-status-update-response.name}")
+    @Value("${app.kafka.topics.payment-status-update.name}")
     private String withdrawalTransactionRequestTopic;
 
     private final ServiceAspectHandler serviceAspectHandler;

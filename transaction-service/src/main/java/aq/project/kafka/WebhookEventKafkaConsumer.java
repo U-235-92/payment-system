@@ -22,7 +22,7 @@ public class WebhookEventKafkaConsumer {
 
     private final TraceContext traceContext;
 
-    @KafkaListener(topics = "${app.kafka.topics.payment-status-update-response.name}")
+    @KafkaListener(topics = "${app.kafka.topics.payment-status-update.name}")
     public void onWebhookEvent(
             WebhookEvent webhookEvent
     ) {

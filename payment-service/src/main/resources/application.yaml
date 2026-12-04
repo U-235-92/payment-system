@@ -116,4 +116,4 @@ app:
 
   kafka:
     topics:
-      payment-status-update-response: payment_status_update_response
+      payment-status-update: payment.status.updated

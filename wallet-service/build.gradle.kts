@@ -4,9 +4,9 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 plugins {
 	java
 	id("maven-publish")
-	id("org.openapi.generator") version "7.18.0"
-	id("org.springframework.boot") version "4.1.2"
-	id("io.spring.dependency-management") version "1.1.7"
+	alias { libs.plugins.openapi.generator }
+	alias { libs.plugins.spring.boot }
+	alias { libs.plugins.spring.dependency.management }
 }
 
 group = "aq.payment-system"
@@ -76,33 +76,6 @@ dependencyManagement {
 	}
 }
 
-val dependencyVersionMap = mapOf(
-//	Mapping
-	"mapstruct" to "1.6.3",
-
-//	Lombok MapStruct binding
-	"lombok-mapstruct-binding" to "0.2.0",
-
-//	Observability
-	"logstash-encoder" to "9.0",
-
-//	Spring AOP
-	"spring-boot-starter-aop" to "4.0.0-M2",
-
-//	Testcontainers
-	"testcontainers-keycloak" to "4.1.1",
-
-//	OpenApi
-	"springdoc-openapi" to "3.0.2",
-
-//	Sharding
-	"shardingsphere" to "5.5.1",
-	"atomikos" to "6.0.1",
-
-//	CommonProjectUtils
-	"common-utils" to "5.3.1"
-)
-
 dependencies {
 //	Spring Web
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -116,7 +89,7 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 
 //	Spring AOP
-	implementation("org.springframework.boot:spring-boot-starter-aop:${dependencyVersionMap.getValue("spring-boot-starter-aop")}")
+	implementation(libs.spring.aop)
 
 //	Spring Security
 	implementation("org.springframework.boot:spring-boot-starter-security")
@@ -126,9 +99,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 
 //	MapStruct
-	implementation("org.mapstruct:mapstruct:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.mapstruct:mapstruct-processor:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.projectlombok:lombok-mapstruct-binding:${dependencyVersionMap.getValue("lombok-mapstruct-binding")}")
+	implementation(libs.mapstruct)
+	annotationProcessor(libs.mapstruct.processor)
+	annotationProcessor(libs.mapstruct.lombok.binding)
 
 //	Lombok
 	compileOnly("org.projectlombok:lombok")
@@ -138,22 +111,18 @@ dependencies {
 	implementation("org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j")
 
 //	OpenApi
-	implementation("tools.jackson.core:jackson-core")
-	implementation("tools.jackson.core:jackson-databind")
-	implementation("com.fasterxml.jackson.core:jackson-annotations")
-	implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${dependencyVersionMap.getValue("springdoc-openapi")}")
+	implementation(libs.spring.openapi)
 
 //	Sharding. Basic
-	implementation("org.apache.shardingsphere:shardingsphere-jdbc:${dependencyVersionMap.getValue("shardingsphere")}")
+	implementation(libs.shardingsphere.jdbc)
 //	Sharding. API
-	implementation("org.apache.shardingsphere:shardingsphere-transaction-api:${dependencyVersionMap.getValue("shardingsphere")}")
+	implementation(libs.shardingsphere.transaction.api)
 //	Sharding. Adds ability for using [jdbc:shardingsphere:classpath] as spring.datasource.url property for load sharding datasource settings
-	implementation("org.apache.shardingsphere:shardingsphere-infra-url-classpath:${dependencyVersionMap.getValue("shardingsphere")}")
+	implementation(libs.shardingsphere.infra.url.classpath)
 //	Sharding. XA-transactions
-	implementation("org.apache.shardingsphere:shardingsphere-transaction-xa-core:${dependencyVersionMap.getValue("shardingsphere")}")
+	implementation(libs.shardingsphere.transaction.xa.core)
 //	Sharding. Implementation of XA-transaction
-	implementation("com.atomikos:transactions-jta:${dependencyVersionMap.getValue("atomikos")}")
+	implementation(libs.atomikos.transactions.jta)
 
 //	Observability
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
@@ -161,7 +130,7 @@ dependencies {
 	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
 //	Logging
-	implementation("net.logstash.logback:logstash-logback-encoder:${dependencyVersionMap.getValue("logstash-encoder")}")
+	implementation(libs.logstash.encoder)
 
 //	Test
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
@@ -181,7 +150,7 @@ dependencies {
 	testAnnotationProcessor("org.projectlombok:lombok")
 
 //	Util
-	implementation("aq.payment-system:common-utils:${dependencyVersionMap.getValue("common-utils")}")
+	implementation(libs.common.utils)
 }
 
 tasks.withType<Test> {

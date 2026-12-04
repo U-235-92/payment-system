@@ -4,9 +4,9 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 plugins {
 	java
 	id("maven-publish")
-	id("org.openapi.generator") version "7.18.0"
-	id("org.springframework.boot") version "4.1.2"
-	id("io.spring.dependency-management") version "1.1.7"
+	alias { libs.plugins.openapi.generator }
+	alias { libs.plugins.spring.boot }
+	alias { libs.plugins.spring.dependency.management }
 }
 
 group = "aq.payment-system"
@@ -76,41 +76,6 @@ dependencyManagement {
 	}
 }
 
-val dependencyVersionMap = mapOf(
-//	Mapping
-	"mapstruct" to "1.6.3",
-
-//	Lombok MapStruct binding
-	"lombok-mapstruct-binding" to "0.2.0",
-
-//	Hibernate
-	"hibernate-envers" to "7.2.6.Final",
-
-//	Observability
-	"opentelemetry-api" to "1.59.0",
-	"opentelemetry-sdk" to "1.59.0",
-	"opentelemetry-annotations" to "2.25.0",
-	"logstash-encoder" to "9.0",
-
-//	Spring
-	"spring-data-envers" to "4.0.4",
-	"spring-boot-starter-aop" to "4.0.0-M2",
-	"spring-cloud-starter-openfeign" to "5.0.1",
-
-//	Resilience4j
-	"resilience4j" to "2.4.0",
-
-//	Test
-	"testcontainers" to "2.0.3",
-	"testcontainers-keycloak" to "4.1.1",
-
-//	OpenApi
-	"springdoc-openapi" to "3.0.2",
-
-//	CommonProjectUtils
-	"common-utils" to "5.4.0"
-)
-
 dependencies {
 //	Spring Web
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -124,7 +89,7 @@ dependencies {
 	runtimeOnly("com.h2database:h2")
 
 //	Spring AOP
-	implementation("org.springframework.boot:spring-boot-starter-aop:${dependencyVersionMap.getValue("spring-boot-starter-aop")}")
+	implementation(libs.spring.aop)
 
 //	Spring Security
 	implementation("org.springframework.boot:spring-boot-starter-security")
@@ -136,20 +101,16 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-kafka")
 
 //	MapStruct
-	implementation("org.mapstruct:mapstruct:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.mapstruct:mapstruct-processor:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.projectlombok:lombok-mapstruct-binding:${dependencyVersionMap.getValue("lombok-mapstruct-binding")}")
+	implementation(libs.mapstruct)
+	annotationProcessor(libs.mapstruct.processor)
+	annotationProcessor(libs.mapstruct.lombok.binding)
 
 //	Lombok
 	compileOnly("org.projectlombok:lombok")
 	annotationProcessor("org.projectlombok:lombok")
 
 //	OpenApi
-	implementation("tools.jackson.core:jackson-core")
-	implementation("tools.jackson.core:jackson-databind")
-	implementation("com.fasterxml.jackson.core:jackson-annotations")
-	implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${dependencyVersionMap.getValue("springdoc-openapi")}")
+	implementation(libs.spring.openapi)
 
 //	Observability
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
@@ -158,7 +119,7 @@ dependencies {
 	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
 //	Logging
-	implementation("net.logstash.logback:logstash-logback-encoder:${dependencyVersionMap.getValue("logstash-encoder")}")
+	implementation(libs.logstash.encoder)
 
 //	Resilence
 	implementation("org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j")
@@ -181,7 +142,7 @@ dependencies {
 	testAnnotationProcessor("org.projectlombok:lombok")
 
 //	Util
-	implementation("aq.payment-system:common-utils:${dependencyVersionMap.getValue("common-utils")}")
+	implementation(libs.common.utils)
 }
 
 tasks.withType<Test> {

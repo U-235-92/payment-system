@@ -5,9 +5,9 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 plugins {
 	java
 	id("maven-publish")
-	id("org.openapi.generator") version "7.18.0"
-	id("org.springframework.boot") version "4.1.2"
-	id("io.spring.dependency-management") version "1.1.7"
+	alias { libs.plugins.openapi.generator }
+	alias { libs.plugins.spring.boot }
+	alias { libs.plugins.spring.dependency.management }
 }
 
 group = "aq.payment-system"
@@ -86,35 +86,6 @@ configurations {
 	create("apiSpec")
 }
 
-val dependencyVersionMap = mapOf(
-//	Mapping
-	"mapstruct" to "1.6.3",
-
-//	Lombok MapStruct binding
-	"lombok-mapstruct-binding" to "0.2.0",
-
-//	Observability
-	"logstash-encoder" to "9.0",
-
-//	Spring AOP
-	"spring-boot-starter-aop" to "4.0.0-M2",
-
-//	Testcontainers
-	"testcontainers-keycloak" to "4.1.1",
-
-//	Wiremock
-	"wiremock-spring-boot" to "4.0.9",
-
-//	OpenApi
-	"springdoc-openapi" to "3.0.2",
-
-//	CommonProjectUtils
-	"common-utils" to "5.4.0",
-
-//	Webhook service API specification
-	"webhook-service-api-specification" to "7.0.7-dev"
-)
-
 dependencies {
 //	Spring Web
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
@@ -128,7 +99,7 @@ dependencies {
 	implementation("org.flywaydb:flyway-database-postgresql")
 
 //	Spring AOP
-	implementation("org.springframework.boot:spring-boot-starter-aop:${dependencyVersionMap.getValue("spring-boot-starter-aop")}")
+	implementation(libs.spring.aop)
 
 //	Spring Security
 	implementation("org.springframework.boot:spring-boot-starter-security")
@@ -137,9 +108,9 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-validation")
 
 //	MapStruct
-	implementation("org.mapstruct:mapstruct:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.mapstruct:mapstruct-processor:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.projectlombok:lombok-mapstruct-binding:${dependencyVersionMap.getValue("lombok-mapstruct-binding")}")
+	implementation(libs.mapstruct)
+	annotationProcessor(libs.mapstruct.processor)
+	annotationProcessor(libs.mapstruct.lombok.binding)
 
 //	Lombok
 	compileOnly("org.projectlombok:lombok")
@@ -149,19 +120,19 @@ dependencies {
 	implementation("org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j")
 
 //	OpenApi
-	implementation("tools.jackson.core:jackson-core")
-	implementation("tools.jackson.core:jackson-databind")
-	implementation("com.fasterxml.jackson.core:jackson-annotations")
-	implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${dependencyVersionMap.getValue("springdoc-openapi")}")
+	implementation(libs.spring.openapi)
 
 //	Observability
+	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+	implementation("io.opentelemetry:opentelemetry-exporter-otlp")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
-	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
 
 //	Logging
-	implementation("net.logstash.logback:logstash-logback-encoder:${dependencyVersionMap.getValue("logstash-encoder")}")
+	implementation(libs.logstash.encoder)
+
+//	Util
+	implementation(libs.common.utils)
 
 //	Test
 	testImplementation("org.springframework.boot:spring-boot-starter-data-jpa-test")
@@ -177,13 +148,10 @@ dependencies {
 	testCompileOnly("org.projectlombok:lombok")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testAnnotationProcessor("org.projectlombok:lombok")
-	testImplementation("org.wiremock.integrations:wiremock-spring-boot:${dependencyVersionMap.getValue("wiremock-spring-boot")}")
-
-//	Util
-	implementation("aq.payment-system:common-utils:${dependencyVersionMap.getValue("common-utils")}")
+	testImplementation(libs.spring.wiremock)
 
 //	Webhook service api
-	"apiSpec"("aq.payment-system:webhook-service-api-specification:${dependencyVersionMap.getValue("webhook-service-api-specification")}")
+	"apiSpec"(libs.webhook.service.api.spec)
 }
 
 tasks.withType<Test> {

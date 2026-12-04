@@ -3,9 +3,9 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 plugins {
 	java
 	id("maven-publish")
-	id("org.openapi.generator") version "7.18.0"
-	id("org.springframework.boot") version "4.1.2"
-	id("io.spring.dependency-management") version "1.1.7"
+	alias { libs.plugins.openapi.generator }
+	alias { libs.plugins.spring.boot }
+	alias { libs.plugins.spring.dependency.management }
 }
 
 group = "aq.payment-system"
@@ -66,44 +66,16 @@ sourceSets { // Источники исходников для проекта
 }
 
 val dependencyVersionMap = mapOf(
-//	Observability
-	"opentelemetry-api" to "1.59.0",
-	"opentelemetry-sdk" to "1.59.0",
-	"opentelemetry-annotations" to "2.25.0",
-
-//	Logging
-	"logstash-encoder" to "9.0",
-
-//	Spring
-	"spring-boot-starter-aop" to "4.0.0-M2",
-
-//	Test
-	"testcontainers" to "2.0.3",
-	"wiremock-spring-boot" to "4.0.9",
-
-//	Mapping
-	"mapstruct" to "1.6.3",
-
-//	OpenApi
-	"springdoc-openapi" to "3.0.2",
-
 //	ShedLock
-	"shedlock" to "7.7.0",
-
-//	Resilience4j
-	"resilience4j" to "2.4.0",
-
-//	CommonProjectUtils
-	"common-utils" to "5.4.0"
+	"shedlock" to "7.7.0"
 )
 
 dependencies {
 //	Spring web
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
-	implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
 
 //	Spring AOP
-	implementation("org.springframework.boot:spring-boot-starter-aop:${dependencyVersionMap.getValue("spring-boot-starter-aop")}")
+	implementation(libs.spring.aop)
 
 //	Spring validation
 	implementation("org.springframework.boot:spring-boot-starter-validation")
@@ -123,26 +95,22 @@ dependencies {
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 
 //	Mapping
-	implementation("org.mapstruct:mapstruct:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.mapstruct:mapstruct-processor:${dependencyVersionMap.getValue("mapstruct")}")
+	implementation(libs.mapstruct)
+	annotationProcessor(libs.mapstruct.processor)
 
 //	OpenApi
-	implementation("tools.jackson.core:jackson-core")
-	implementation("tools.jackson.core:jackson-databind")
-	implementation("com.fasterxml.jackson.core:jackson-annotations")
-	implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${dependencyVersionMap.getValue("springdoc-openapi")}")
+	implementation(libs.spring.openapi)
 
-//	Logback JSON encoder
-	implementation("net.logstash.logback:logstash-logback-encoder:${dependencyVersionMap.getValue("logstash-encoder")}")
+//	Logging
+	implementation(libs.logstash.encoder)
 
-//	Resilience4j
-	implementation("io.github.resilience4j:resilience4j-spring-boot4:${dependencyVersionMap.getValue("resilience4j")}")
+//	Resilience
+	implementation("org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j")
 
 //	Util
 	compileOnly("org.projectlombok:lombok")
 	annotationProcessor("org.projectlombok:lombok")
-	implementation("aq.payment-system:common-utils:${dependencyVersionMap.getValue("common-utils")}")
+	implementation(libs.common.utils)
 
 //	Observability
 	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
@@ -167,7 +135,7 @@ dependencies {
 	testCompileOnly("org.projectlombok:lombok")
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 	testAnnotationProcessor("org.projectlombok:lombok")
-	testImplementation("org.wiremock.integrations:wiremock-spring-boot:${dependencyVersionMap.getValue("wiremock-spring-boot")}")
+	testImplementation(libs.spring.wiremock)
 }
 
 dependencyManagement {

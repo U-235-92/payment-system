@@ -1,0 +1,76 @@
+[versions]
+# PLUGINS VERSIONS
+openapi-generator = "7.18.0"
+spring-boot = "4.1.2"
+spring-dependency-management = "1.1.7"
+
+# DEPENDENCIES VERSIONS
+mapstruct = "1.6.3"
+mapstruct-lombok = "0.2.0"
+
+logstash-encoder = "9.0"
+
+spring-aop = "4.0.0-M2"
+spring-openapi = "3.0.2"
+spring-resilience4j = "2.4.0"
+spring-wiremock = "4.0.9"
+spring-envers = "4.0.4"
+
+testcontainers = "2.0.3"
+testcontainers-keycloak = "4.1.1"
+
+keycloak-admin-client = "26.0.8"
+
+shardingsphere = "5.5.1"
+
+atomikos = "6.0.1"
+
+common-utils = "5.4.0"
+
+# SPECS VERSIONS
+currency-rate-service-api-spec = "7.0.2-dev"
+person-service-api-spec = "7.0.3-dev"
+transaction-service-api-spec = "7.0.10-dev"
+wallet-service-api-spec = "7.0.8-dev"
+payment-service-api-spec = "7.0.6-dev"
+fake-payment-provider-service-api-spec = "7.0.7-dev"
+webhook-service-api-spec = "7.0.7-dev"
+
+[libraries]
+spring-aop = { module = "org.springframework.boot:spring-boot-starter-aop", version.ref = "spring-aop" }
+spring-openapi = { module = "org.springdoc:springdoc-openapi-starter-webmvc-ui", version.ref = "spring-openapi" }
+spring-wiremock = { module = "org.wiremock.integrations:wiremock-spring-boot", version.ref = "spring-wiremock" }
+spring-envers = { module = "org.springframework.data:spring-data-envers" }
+
+mapstruct = { module = "org.mapstruct:mapstruct", version.ref = "mapstruct" }
+mapstruct-processor = { module = "org.mapstruct:mapstruct-processor", version.ref = "mapstruct" }
+mapstruct-lombok-binding = { module = "org.projectlombok:lombok-mapstruct-binding", version.ref = "mapstruct-lombok" }
+
+logstash-encoder = { module = "net.logstash.logback:logstash-logback-encoder", version.ref = "logstash-encoder" }
+
+common-utils = { module = "aq.payment-system:common-utils", version.ref = "common-utils" }
+
+testcontainers = { module = "org.testcontainers:testcontainers", version.ref = "testcontainers" }
+testcontainers-keycloak = { module = "com.github.dasniko:testcontainers-keycloak", version.ref = "testcontainers-keycloak" }
+
+keycloak-admin-client = { module = "org.keycloak:keycloak-admin-client", version.ref = "keycloak-admin-client" }
+
+shardingsphere-jdbc = { module = "org.apache.shardingsphere:shardingsphere-jdbc", version.ref = "shardingsphere" }
+shardingsphere-transaction-api = { module = "org.apache.shardingsphere:shardingsphere-transaction-api", version.ref = "shardingsphere" }
+shardingsphere-infra-url-classpath = { module = "org.apache.shardingsphere:shardingsphere-infra-url-classpath", version.ref = "shardingsphere" }
+shardingsphere-transaction-xa-core = { module = "org.apache.shardingsphere:shardingsphere-transaction-xa-core", version.ref = "shardingsphere" }
+
+atomikos-transactions-jta = { module = "com.atomikos:transactions-jta", version.ref = "atomikos" }
+
+currency-rate-service-api-spec = { module = "aq.payment-system:currency-rate-service-api-specification", version.ref = "currency-rate-service-api-spec" }
+person-service-api-spec = { module = "aq.payment-system:person-service-api-specification", version.ref = "person-service-api-spec" }
+transaction-service-api-spec = { module = "aq.payment-system:transaction-service-api-specification", version.ref = "transaction-service-api-spec" }
+wallet-service-api-spec = { module = "aq.payment-system:wallet-service-api-specification", version.ref = "wallet-service-api-spec" }
+payment-service-api-spec = { module = "aq.payment-system:payment-service-api-specification", version.ref = "payment-service-api-spec" }
+fake-payment-provider-service-api-spec = { module = "aq.payment-system:fake-payment-provider-service-api-specification", version.ref = "fake-payment-provider-service-api-spec" }
+webhook-service-api-spec = { module = "aq.payment-system:webhook-service-api-specification", version.ref = "webhook-service-api-spec" }
+
+[plugins]
+openapi-generator = { id = "org.openapi.generator", version = "7.18.0" }
+spring-boot = { id = "org.springframework.boot", version = "4.1.2" }
+spring-dependency-management = { id = "io.spring.dependency-management", version = "1.1.7" }

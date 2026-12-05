@@ -805,6 +805,10 @@ components:
           type: string
           format: uuid
           description: UUID of target wallet (for transfer payment method only)
+        operation_id:
+          type: string
+          format: uuid
+          description: UUID of init transaction request
         payment_method_id:
           type: integer
           format: int64

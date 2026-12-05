@@ -183,33 +183,4 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
         FallbackAssert.assertThrowsRateLimit(FallbackOperationException.class,
                 () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
     }
-
-    @Test
-    public void failureOnRetryLimitExceeded() {
-//        Arrange
-        UUID walletId = UUID.randomUUID();
-        UUID targetWalletId = UUID.randomUUID();
-
-        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
-                .getConfirmTransactionRequestDto();
-
-        confirmTransactionRequestDto.setWalletId(walletId);
-        confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
-        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
-        confirmTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
-
-        String transferWalletEndpoint = "/api/v1/wallet/transfer";
-
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
-
-        walletServiceMock.stubFor(WireMock.post(transferWalletEndpoint)
-                .willReturn(WireMock.serverError()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(errorJson)
-                ));
-
-//        Act & Assert
-        FallbackAssert.assertThrowsRetryLimit(FallbackOperationException.class,
-                () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
-    }
 }

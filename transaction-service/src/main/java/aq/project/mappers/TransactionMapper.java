@@ -40,6 +40,7 @@ public interface TransactionMapper {
     @Mapping(target = "userId", source = "userId")
     @Mapping(target = "walletId", source = "walletId")
     @Mapping(target = "targetWalletId", source = "targetWalletId")
+    @Mapping(target = "operationId", source = "operationId")
     @Mapping(target = "walletAmount", ignore = true)
     @Mapping(target = "targetWalletAmount", ignore = true)
     @Mapping(target = "currencyCode", source = "currencyCode")

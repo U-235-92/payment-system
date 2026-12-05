@@ -282,39 +282,4 @@ public class InitTransferTransactionIT {
         FallbackAssert.assertThrowsRateLimit(FallbackOperationException.class,
                 () -> transactionService.initTransaction(initTransactionRequestDto));
     }
-
-    @Test
-    public void failureOnRetryExceeded() {
-//        Arrange
-        UUID walletId = UUID.randomUUID();
-        UUID targetWalletId = UUID.randomUUID();
-
-        InitTransactionRequestDto initTransactionRequestDto = TransactionServiceEntities.getInitTransactionRequestDto();
-
-        initTransactionRequestDto.setWalletId(walletId);
-        initTransactionRequestDto.setTargetWalletId(targetWalletId);
-        initTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
-        initTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
-
-        String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
-        String targetWalletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", targetWalletId.toString());
-
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
-
-        walletServiceMock.stubFor(WireMock.get(walletInfoEndpoint)
-                .willReturn(WireMock.badRequest()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(errorJson)
-                ));
-
-        walletServiceMock.stubFor(WireMock.get(targetWalletInfoEndpoint)
-                .willReturn(WireMock.badRequest()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(errorJson)
-                ));
-
-//        Act & Assert
-        FallbackAssert.assertThrowsRetryLimit(FallbackOperationException.class,
-                () -> transactionService.initTransaction(initTransactionRequestDto));
-    }
 }

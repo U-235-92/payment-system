@@ -106,29 +106,40 @@ resilience4j:
         limit-refresh-period: 1s
         limit-for-period: 100
 
-      complete-transaction-rate-limiter:
-        limit-refresh-period: 1s
-        limit-for-period: 100
-
       get-transactions-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
 
   retry:
     instances:
-      init-transaction-retry:
+      get-wallet-info-retry:
         max-attempts: 3
         wait-duration: 500
         fail-after-max-attempts: true
         exponential-backoff-multiplier: 1.5
 
-      confirm-transaction-retry:
+      deposit-wallet-retry:
+        max-attempts: 3
+        wait-duration: 500
+        fail-after-max-attempts: true
+        exponential-backoff-multiplier: 1.5
+
+      withdrawal-wallet-retry:
+        max-attempts: 3
+        wait-duration: 500
+        fail-after-max-attempts: true
+        exponential-backoff-multiplier: 1.5
+
+      transfer-wallet-retry:
         max-attempts: 3
         wait-duration: 500
         fail-after-max-attempts: true
         exponential-backoff-multiplier: 1.5
 
 app:
+  scheduler:
+    pending-transaction-scheduler: 5
+
   transaction:
     default_fee_percent: 0.00
 

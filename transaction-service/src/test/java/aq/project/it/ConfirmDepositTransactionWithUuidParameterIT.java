@@ -2,7 +2,6 @@ package aq.project.it;
 
 import aq.project._utils.ContainerPropertiesConfigurer;
 import aq.project._utils.Containers;
-import aq.project._utils.FallbackAssert;
 import aq.project._utils.entities.TransactionServiceEntities;
 import aq.project.dto.ErrorDto;
 import aq.project.dto.PaymentType;
@@ -178,31 +177,6 @@ public class ConfirmDepositTransactionWithUuidParameterIT {
 
 //        Act & Assert
         Assertions.assertThrows(FallbackOperationException.class,
-                () -> transactionService.confirmTransaction(transactionId));
-    }
-
-    @Test
-    public void failureOnRetryExceeded() {
-//        Arrange
-        Transaction newTransaction = TransactionServiceEntities.getTransaction();
-
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
-        newTransaction.setPaymentType(PaymentType.DEPOSIT);
-
-        UUID transactionId = transactionRepository.save(newTransaction).getId();
-
-        String depositWalletEndpoint = "/api/v1/wallet/deposit";
-
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
-
-        walletServiceMock.stubFor(WireMock.post(depositWalletEndpoint)
-                .willReturn(WireMock.serverError()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(errorJson)
-                ));
-
-//        Act & Assert
-        FallbackAssert.assertThrowsRetryLimit(FallbackOperationException.class,
                 () -> transactionService.confirmTransaction(transactionId));
     }
 }

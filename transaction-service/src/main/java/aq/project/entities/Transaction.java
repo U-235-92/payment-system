@@ -37,6 +37,10 @@ public class Transaction extends AbstractEntity {
     private UUID targetWalletId;
 
     @NotNull
+    @Column(name = "operation_id")
+    private UUID operationId;
+
+    @NotNull
     @PositiveOrZero
     @Column(name = "wallet_amount", nullable = false)
     private BigDecimal walletAmount;
@@ -69,6 +73,10 @@ public class Transaction extends AbstractEntity {
     @Column(name = "fee")
     private BigDecimal fee = BigDecimal.ZERO;
 
+    public void processingTransaction() {
+        transactionStatus = TransactionStatus.PROCESSING;
+    }
+
     public void failTransaction() {
         transactionStatus = TransactionStatus.FAILED;
     }
@@ -79,6 +87,10 @@ public class Transaction extends AbstractEntity {
 
     public boolean isPending() {
         return transactionStatus == TransactionStatus.PENDING;
+    }
+
+    public boolean isProcessing() {
+        return transactionStatus == TransactionStatus.PROCESSING;
     }
 
     public boolean isFailed() {

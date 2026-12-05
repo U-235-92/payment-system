@@ -22,6 +22,7 @@ public class TransactionEventKafkaProducer {
 
     @Value("${app.kafka.topics.deposit-transaction-request.name}")
     private String depositTransactionRequestTopic;
+
     @Value("${app.kafka.topics.withdrawal-transaction-request.name}")
     private String withdrawalTransactionRequestTopic;
 

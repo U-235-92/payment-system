@@ -33,10 +33,25 @@ public class PayoutScheduler {
     )
     @Transactional
     public void updatePayoutStatus() {
+        Status targetStatus = Status.PENDING;
+
+        List<Payout> pendingPayouts = payoutRepository.findAllByStatus(targetStatus);
+
+        for (Payout pendingPayout : pendingPayouts) {
+            pendingPayout.processing();
+        }
+    }
+
+    @Scheduled(
+            fixedRateString = "${app.schedule.send-update-payout-status}",
+            timeUnit = TimeUnit.SECONDS
+    )
+    @Transactional
+    public void sendUpdatePayoutStatus() {
         String traceId = TraceFactory.genTraceId();
 
         try {
-            Status targetStatus = Status.PENDING;
+            Status targetStatus = Status.PROCESSING;
 
             List<Payout> pendingPayouts = payoutRepository.findAllByStatus(targetStatus);
 
@@ -47,11 +62,15 @@ public class PayoutScheduler {
 
                     dto.setStatus(Status.SUCCESS);
 
+                    log.debug(">>>>> Schedule update payout status on: [{}] for transaction with id: [{}]",
+                            dto.getStatus(), dto.getTransactionId());
+
 //                    Request to update payment on success status
                     webhookService.updateOperationStatus(dto);
 
-//                    Before status of payment is updated mark one as processing.
-                    pendingPayout.processing();
+                    log.debug(">>>>> Success schedule update payout status on: [{}] for transaction with id: [{}]",
+                            dto.getStatus(), dto.getTransactionId());
+
                 } catch (Exception e) {
                     log.error("[{}]: {} occurred while update status of payout with id: [{}]. Exception message: {}",
                             traceId, e.getClass().getSimpleName(), pendingPayout.getId(), e.getMessage());

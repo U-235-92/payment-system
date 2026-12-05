@@ -87,7 +87,9 @@ app:
   schedule:
     update-operation-status: 30
     update-payout-status: 5
+    send-update-payout-status: 5
     update-transaction-status: 5
+    send-update-transaction-status: 5
 
   security:
     access-token-key: fake_key

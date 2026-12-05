@@ -33,10 +33,25 @@ public class TransactionScheduler {
     )
     @Transactional
     public void updateTransactionStatus() {
+        Status targetStatus = Status.PENDING;
+
+        List<Transaction> pendingTransactions = transactionRepository.findAllByStatus(targetStatus);
+
+        for (Transaction pendingTransaction : pendingTransactions) {
+            pendingTransaction.processing();
+        }
+    }
+
+    @Scheduled(
+            fixedRateString = "${app.schedule.send-update-transaction-status}",
+            timeUnit = TimeUnit.SECONDS
+    )
+    @Transactional
+    public void sendUpdateTransactionStatus() {
         String traceId = TraceFactory.genTraceId();
 
         try {
-            Status targetStatus = Status.PENDING;
+            Status targetStatus = Status.PROCESSING;
 
             List<Transaction> pendingTransactions = transactionRepository.findAllByStatus(targetStatus);
 
@@ -52,9 +67,6 @@ public class TransactionScheduler {
 
 //                    Request to update transaction on success status
                     webhookService.updateOperationStatus(dto);
-
-//                    Before status of transaction is updated mark one as processing.
-                    pendingTransaction.processing();
 
                     log.debug(">>>>> Success schedule update transaction status on: [{}] for transaction with id: [{}]",
                             dto.getStatus(), dto.getTransactionId());

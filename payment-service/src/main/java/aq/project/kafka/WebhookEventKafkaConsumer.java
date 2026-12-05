@@ -11,7 +11,6 @@ import aq.project.utils.telemetry.TraceFactory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
-import org.springframework.kafka.support.Acknowledgment;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,8 +28,7 @@ public class WebhookEventKafkaConsumer {
     @Transactional
     @KafkaListener(topics = "${app.kafka.topics.payment-status-update}")
     public void onWebhookEvent(
-            WebhookEvent webhookEvent,
-            Acknowledgment acknowledgment
+            WebhookEvent webhookEvent
     ) {
         String traceId = (traceContext.getTraceId() == null)
                 ? TraceFactory.genTraceId()
@@ -67,8 +65,6 @@ public class WebhookEventKafkaConsumer {
         } catch (EntityNotFoundException e) {
             log.error("[{}]: {} occurred while update payment status. Exception message: {}",
                     traceId, e.getClass().getSimpleName(), e.getMessage());
-        } finally {
-            acknowledgment.acknowledge();
         }
     }
 

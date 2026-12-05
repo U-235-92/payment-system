@@ -15,4 +15,7 @@ public interface PaymentProviderCallbackRepository extends CrudRepository<Paymen
 
     @Query("SELECT ppc FROM PaymentProviderCallback ppc WHERE ppc.transactionId = :transactionId")
     Optional<PaymentProviderCallback> findByTransactionId(UUID transactionId);
+
+    @Query("SELECT ppc FROM PaymentProviderCallback ppc WHERE ppc.paymentId = :paymentId")
+    Optional<PaymentProviderCallback> findByPaymentId(UUID paymentId);
 }

@@ -104,10 +104,11 @@ public class WebhookService {
     private void handleKnownOperationRequest(
             UpdateStatusOperationRequestDto updateStatusOperationRequestDto
     ) {
+        UUID paymentId = updateStatusOperationRequestDto.getPaymentId();
         UUID transactionId = updateStatusOperationRequestDto.getTransactionId();
         UUID operationId = updateStatusOperationRequestDto.getId();
 
-        OperationType operationType = OperationType.valueOf(updateStatusOperationRequestDto.getOperationType());
+        OperationType operationType = OperationType.valueOf(updateStatusOperationRequestDto.getOperationType());;
 
         Optional<PaymentProviderCallback> paymentProviderCallbackOptional = paymentProviderCallbackRepository
                 .findById(operationId);
@@ -115,7 +116,13 @@ public class WebhookService {
 //        Check idempotent request
         if(paymentProviderCallbackOptional.isEmpty()) {
 
-            paymentProviderCallbackOptional = paymentProviderCallbackRepository.findByTransactionId(transactionId);
+            switch (operationType) {
+                case PAYOUT -> paymentProviderCallbackOptional = paymentProviderCallbackRepository
+                        .findByPaymentId(paymentId);
+
+                case TRANSACTION -> paymentProviderCallbackOptional = paymentProviderCallbackRepository
+                        .findByTransactionId(transactionId);
+            }
 
 //            Check if request for handle transaction by its id wasn't handled
             if(paymentProviderCallbackOptional.isEmpty()) {
@@ -141,7 +148,7 @@ public class WebhookService {
                 Status targetStatus = updateStatusOperationRequestDto.getStatus();
                 Status currentStatus = paymentProviderCallback.getWebhookStatus();
 
-                handleDuplicateKnownOperationRequest(targetStatus, currentStatus, operationType, operationId, transactionId);
+                handleDuplicateKnownOperationRequest(targetStatus, currentStatus, operationType, operationId);
             }
         } else {
 //            Received duplicate of operation request.
@@ -151,7 +158,7 @@ public class WebhookService {
             Status targetStatus = updateStatusOperationRequestDto.getStatus();
             Status currentStatus = paymentProviderCallback.getWebhookStatus();
 
-            handleDuplicateKnownOperationRequest(targetStatus, currentStatus, operationType, operationId, transactionId);
+            handleDuplicateKnownOperationRequest(targetStatus, currentStatus, operationType, operationId);
         }
     }
 
@@ -159,18 +166,15 @@ public class WebhookService {
             Status targetStatus,
             Status currentStatus,
             OperationType operationType,
-            UUID operationId,
-            UUID transactionId
+            UUID operationId
     ) {
         if(targetStatus.equals(currentStatus)) {
-            log.info("Received duplicate request for update of [{}] operation with id: [{}] " +
-                            "for transaction with id: [{}] in status: [{}]",
-                    operationType, operationId, transactionId, targetStatus);
+            log.info("Received duplicate request for update of [{}] operation with id: [{}] in status: [{}]",
+                    operationType, operationId, targetStatus);
         } else {
             log.warn("Received duplicate request for update of [{}] operation with id: [{}] " +
-                            "for transaction with id: [{}] in status: [{}] which doesn't match with " +
-                            "current webhook status: [{}]",
-                    operationType, operationId, transactionId, targetStatus, currentStatus);
+                            "in status: [{}] which doesn't match with current webhook status: [{}]",
+                    operationType, operationId, targetStatus, currentStatus);
         }
     }
 

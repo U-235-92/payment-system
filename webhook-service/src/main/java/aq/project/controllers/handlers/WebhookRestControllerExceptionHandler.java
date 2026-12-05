@@ -57,6 +57,15 @@ public class WebhookRestControllerExceptionHandler {
         return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorDto> onIllegalArgumentException(IllegalArgumentException e) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        controllerExceptionLogger.logException(e, status);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+    }
+
     @ExceptionHandler(FallbackOperationException.class)
     public ResponseEntity<ErrorDto> onFallbackOperationException(FallbackOperationException e) {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;

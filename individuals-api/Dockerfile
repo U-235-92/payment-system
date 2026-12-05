@@ -7,9 +7,10 @@ COPY ./individuals-api/settings.gradle.kts ./settings.gradle.kts
 COPY ./individuals-api/src ./src
 COPY ./individuals-api/openapi ./openapi
 COPY ./individuals-api/build.gradle.kts ./build.gradle.kts
+COPY ./individuals-api/dev.env ./.env
 
 #Build project
-RUN gradle --no-daemon clean bootJar -x test
+RUN gradle --no-daemon clean genApi genApi bootJar -x test
 
 FROM eclipse-temurin:25-jre
 
@@ -19,8 +20,5 @@ WORKDIR /app
 
 COPY --from=builder /source/build/libs/*.jar ./individuals-api.jar
 
-#Spring env:
-ENV SPRING_PROFILES_ACTIVE=prod
-
 EXPOSE 8081
-ENTRYPOINT ["java", "-jar", "individuals-api.jar"]
+ENTRYPOINT ["java", "-jar", "individuals-api.jar", "--spring.profiles.active=prod"]

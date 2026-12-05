@@ -6,12 +6,34 @@ services:
       context: .
       dockerfile: ./individuals-api/Dockerfile
     image: u23592/individuals-api:1.0.0
-    env_file:
-      - ./individuals-api/.env
     ports:
       - "8081:8081"
     networks:
       - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      OAUTH2_JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      OAUTH2_JWT_JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
+      OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/token
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_ID: individuals-api
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_SECRET: CHANGE-ON-YOUR-SECRET
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_ADMIN_ID: payment-system-admin-cli
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_ADMIN_SECRET: CHANGE-ON-YOUR-SECRET
+      KEYCLOAK_SERVICE_NAME: keycloak-service
+      KEYCLOAK_REALM: payment-system
+      KEYCLOAK_SERVICE_URI: http://keycloak:8080
+      KEYCLOAK_ADMIN_URI: http://keycloak:8080/admin/realms/payment-system/users
+      PERSON_SERVICE_NAME: person-service
+      PERSON_SERVICE_URI: http://person-service:8082
+      TRANSACTION_SERVICE_NAME: transaction-service
+      TRANSACTION_SERVICE_URI: http://transaction-service:8083
+      WALLET_SERVICE_NAME: wallet-service
+      WALLET_SERVICE_URI: http://wallet-service:8084
+      CURRENCY_RATE_SERVICE_NAME: currency-rate-service
+      CURRENCY_RATE_SERVICE_URI: http://currency-rate-service:8085
+      PAYMENT_SERVICE_NAME: payment-service
+      PAYMENT_SERVICE_URI: http://payment-service:8087
     depends_on:
       keycloak-db:
         condition: service_healthy
@@ -44,12 +66,19 @@ services:
       context: .
       dockerfile: ./person-service/Dockerfile
     image: u23592/person-service:1.0.0
-    env_file:
-      - ./person-service/.env
     ports:
       - "8082:8082"
     networks:
       - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_HOST: keycloak-db
+      DB_PORT: 5435
+      DB_NAME: keycloak_db
     depends_on:
       keycloak-db:
         condition: service_healthy
@@ -76,18 +105,87 @@ services:
       timeout: 5s
       retries: 3
 
+  transaction-service:
+    container_name: transaction-service
+    build:
+      context: .
+      dockerfile: ./transaction-service/Dockerfile
+    image: u23592/transaction-service:1.0.0
+    ports:
+      - "8083:8083"
+    networks:
+      - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      KAFKA_BOOTSTRAP_SERVERS: "kafka-broker-1:29092,kafka-broker-2:39092,kafka-broker-3:49092"
+      OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      OAUTH2_CLIENT_PROVIDER_KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/token
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_ID: transaction-service
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_CLIENT_SECRET: CHANGE-ON-YOUR-SECRET
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_ADMIN_ID: payment-system-admin-cli
+      OAUTH2_CLIENT_REGISTRATION_KEYCLOAK_ADMIN_SECRET: CHANGE-ON-YOUR-SECRET
+      JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
+      KEYCLOAK_SERVICE_BASE_URI: http://keycloak:8080
+      WALLET_SERVICE_BASE_URI: http://wallet-service:8084
+      SHARD0_DB_URL: jdbc:postgresql://transaction-service-db-shard-0:5465/transactions_db
+      SHARD0_DB_USERNAME: root
+      SHARD0_DB_PASSWORD: root
+      SHARD1_DB_URL: jdbc:postgresql://transaction-service-db-shard-1:5475/transactions_db
+      SHARD1_DB_USERNAME: root
+      SHARD1_DB_PASSWORD: root
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+      grafana:
+        condition: service_healthy
+      otel-collector:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+      wallet-service:
+        condition: service_healthy
+      transaction-service-db-shard-0:
+        condition: service_healthy
+      transaction-service-db-shard-1:
+        condition: service_healthy
+    logging:
+      driver: loki
+      options:
+        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-external-labels: container=transaction-service
+    healthcheck:
+      test: [ "CMD", "curl", "http://localhost:8083/actuator/health" ]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
   wallet-service:
     container_name: wallet-service
     build:
       context: .
       dockerfile: ./wallet-service/Dockerfile
     image: u23592/wallet-service:1.0.0
-    env_file:
-      - ./wallet-service/.env
     ports:
-      - "8083:8083"
+      - "8084:8084"
     networks:
       - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
+      SHARD0_DB_URL: jdbc:postgresql://wallet-service-db-shard-0:5445/wallets_db
+      SHARD0_DB_USERNAME: root
+      SHARD0_DB_PASSWORD: root
+      SHARD1_DB_URL: jdbc:postgresql://wallet-service-db-shard-1:5455/wallets_db
+      SHARD1_DB_USERNAME: root
+      SHARD1_DB_PASSWORD: root
     depends_on:
       keycloak-db:
         condition: service_healthy
@@ -113,47 +211,7 @@ services:
         loki-url: "http://localhost:3100/loki/api/v1/push"
         loki-external-labels: container=wallet-service
     healthcheck:
-      test: [ "CMD", "curl", "http://localhost:8083/actuator/health" ]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-
-  transaction-service:
-    container_name: transaction-service
-    build:
-      context: .
-      dockerfile: ./transaction-service/Dockerfile
-    image: u23592/transaction-service:1.0.0
-    env_file:
-      - ./transaction-service/.env
-    ports:
-      - "8084:8084"
-    networks:
-      - app-network
-    depends_on:
-      keycloak-db:
-        condition: service_healthy
-      keycloak:
-        condition: service_healthy
-      prometheus:
-        condition: service_healthy
-      loki:
-        condition: service_healthy
-      grafana:
-        condition: service_healthy
-      otel-collector:
-        condition: service_healthy
-      zipkin:
-        condition: service_healthy
-      wallet-service:
-        condition: service_healthy
-    logging:
-      driver: loki
-      options:
-        loki-url: "http://localhost:3100/loki/api/v1/push"
-        loki-external-labels: container=transaction-service
-    healthcheck:
-      test: [ "CMD", "curl", "http://localhost:8083/actuator/health" ]
+      test: [ "CMD", "curl", "http://localhost:8084/actuator/health" ]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -164,12 +222,22 @@ services:
       context: .
       dockerfile: ./currency-rate-service/Dockerfile
     image: u23592/currency-rate-service:1.0.0
-    env_file:
-      - ./currency-rate-service/.env
     ports:
       - "8085:8085"
     networks:
       - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_HOST: currency-rate-service-db
+      DB_PORT: 5465
+      DB_NAME: currency_rate_service_db
+      DEFAULT_RATE_PROVIDER_CODE: CBR
+      DEFAULT_RATE_PROVIDER_NAME: "Central Bank of Russia"
+      DEFAULT_RATE_PROVIDER_ADJUSTMENT_FACTOR: 1.00
     depends_on:
       keycloak-db:
         condition: service_healthy
@@ -193,18 +261,28 @@ services:
         loki-url: "http://localhost:3100/loki/api/v1/push"
         loki-external-labels: container=currency-rate-service
 
-  payment-provider-service:
-    container_name: payment-provider-service
+  fake-payment-provider-service:
+    container_name: fake-payment-provider-service
     build:
       context: .
-      dockerfile: ./payment-provider-service/Dockerfile
-    image: u23592/payment-provider-service:1.0.0
-    env_file:
-      - ./payment-provider-service/.env
+      dockerfile: ./fake-payment-provider-service/Dockerfile
+    image: u23592/fake-payment-provider-service:1.0.0
     ports:
       - "8086:8086"
     networks:
       - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      FLYWAY_DB_BASELINE_VERSION: 1
+      FLYWAY_MIGRATION_SCRIPT_PATH: "classpath:db/migration"
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_HOST: fake-payment-provider-service-db
+      DB_PORT: 5436
+      DB_NAME: fake_payment_provider_service_db
+      WEBHOOK_SERVICE_BASE_URI: http://webhook-service:8088
+      ACCESS_TOKEN_KEY: fake_key
+      ACCESS_TOKEN_HASH_ALG: SHA-256
     depends_on:
       prometheus:
         condition: service_healthy
@@ -216,13 +294,13 @@ services:
         condition: service_healthy
       zipkin:
         condition: service_healthy
-      payment-provider-service-db:
+      fake-payment-provider-service-db:
         condition: service_healthy
     logging:
       driver: loki
       options:
         loki-url: "http://localhost:3100/loki/api/v1/push"
-        loki-external-labels: container=payment-provider-service
+        loki-external-labels: container=fake-payment-provider-service
 
   payment-service:
     container_name: payment-service
@@ -230,12 +308,21 @@ services:
       context: .
       dockerfile: ./payment-service/Dockerfile
     image: u23592/payment-service:1.0.0
-    env_file:
-      - ./payment-service/.env
     ports:
       - "8087:8087"
     networks:
       - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      KAFKA_BOOTSTRAP_SERVERS: "kafka-broker-1:29092,kafka-broker-2:39092,kafka-broker-3:49092"
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_HOST: payment-service-db
+      DB_PORT: 5437
+      DB_NAME: payment_service_db
+      JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
+      JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
+      FAKE_PAYMENT_PROVIDER_SERVICE_BASE_URI: http://fake-payment-provider-service:8086
     depends_on:
       prometheus:
         condition: service_healthy
@@ -254,6 +341,45 @@ services:
       options:
         loki-url: "http://localhost:3100/loki/api/v1/push"
         loki-external-labels: container=payment-service
+
+  webhook-service:
+    container_name: webhook-service
+    build:
+      context: .
+      dockerfile: ./webhook-service/Dockerfile
+    image: u23592/webhook-service:1.0.0
+    ports:
+      - "8088:8088"
+    networks:
+      - app-network
+    environment:
+      OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
+      KAFKA_BOOTSTRAP_SERVERS: "kafka-broker-1:29092,kafka-broker-2:39092,kafka-broker-3:49092"
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_HOST: webhook-service-db
+      DB_PORT: 5438
+      DB_NAME: webhook_service_db
+      ACCESS_TOKEN_KEY: fake_key
+      ACCESS_TOKEN_HASH_ALG: SHA-256
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+      grafana:
+        condition: service_healthy
+      otel-collector:
+        condition: service_healthy
+      zipkin:
+        condition: service_healthy
+      webhook-service-db:
+        condition: service_healthy
+    logging:
+      driver: loki
+      options:
+        loki-url: "http://localhost:3100/loki/api/v1/push"
+        loki-external-labels: container=webhook-service
 
   keycloak-db:
     image: postgres:18.3
@@ -276,9 +402,51 @@ services:
       retries: 5
     restart: unless-stopped
 
+  transaction-service-db-shard-0:
+    image: postgres:18.3
+    container_name: transaction-service-db-shard-0
+    ports:
+      - "5465:5432"
+    networks:
+      - app-network
+    volumes:
+      - transaction_service_db_shard_0_data:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: transactions_db
+      PGDATA: /var/lib/postgresql/17/docker
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U root -d transactions_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  transaction-service-db-shard-1:
+    image: postgres:18.3
+    container_name: transaction-service-db-shard-1
+    ports:
+      - "5475:5432"
+    networks:
+      - app-network
+    volumes:
+      - transaction_service_db_shard_1_data:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: transactions_db
+      PGDATA: /var/lib/postgresql/17/docker
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U root -d transactions_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   wallet-service-db-shard-0:
     image: postgres:18.3
-    container_name: wallet_service_db_shard_0
+    container_name: wallet-service-db-shard-0
     ports:
       - "5445:5432"
     networks:
@@ -299,7 +467,7 @@ services:
 
   wallet-service-db-shard-1:
     image: postgres:18.3
-    container_name: wallet_service_db_shard_1
+    container_name: wallet-service-db-shard-1
     ports:
       - "5455:5432"
     networks:
@@ -339,22 +507,22 @@ services:
       retries: 5
     restart: unless-stopped
 
-  payment-provider-service-db:
+  fake-payment-provider-service-db:
     image: postgres:18.3
-    container_name: payment-provider-service-db
+    container_name: fake-payment-provider-service-db
     ports:
       - "5436:5432"
     networks:
       - app-network
     volumes:
-      - payment_provider_service_data:/var/lib/postgresql
+      - fake_payment_provider_service_data:/var/lib/postgresql
     environment:
       POSTGRES_USER: root
       POSTGRES_PASSWORD: root
-      POSTGRES_DB: payment_provider_service_db
+      POSTGRES_DB: fake_payment_provider_service_db
       PGDATA: /var/lib/postgresql/17/docker
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U root -d payment_provider_service_db" ]
+      test: [ "CMD-SHELL", "pg_isready -U root -d fake_payment_provider_service_db" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -376,6 +544,27 @@ services:
       PGDATA: /var/lib/postgresql/17/docker
     healthcheck:
       test: [ "CMD-SHELL", "pg_isready -U root -d payment_service_db" ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  webhook-service-db:
+    image: postgres:18.3
+    container_name: webhook-service-db
+    ports:
+      - "5438:5432"
+    networks:
+      - app-network
+    volumes:
+      - webhook_service_data:/var/lib/postgresql
+    environment:
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: webhook_service_db
+      PGDATA: /var/lib/postgresql/17/docker
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U root -d webhook_service_db" ]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -454,8 +643,8 @@ services:
     volumes:
       - ./common-configs/otel-collector/otel-collector-config.yaml:/etc/otelcol/config.yaml
     ports:
-      - "4317:4317" # OTLP gRPC receiver
       - "4318:4318" # OTLP http receiver
+      - "4317:4317" # OTLP gRPC receiver
     networks:
       - app-network
 
@@ -594,6 +783,10 @@ networks:
 volumes:
   postgres_data:
     driver: local
+  transaction_service_db_shard_0_data:
+    driver: local
+  transaction_service_db_shard_1_data:
+    driver: local
   wallet_service_shard_0_data:
     driver: local
   wallet_service_shard_1_data:
@@ -614,7 +807,9 @@ volumes:
     driver: local
   currency_rate_service_data:
     driver: local
-  payment_provider_service_data:
+  fake_payment_provider_service_data:
     driver: local
   payment_service_data:
+    driver: local
+  webhook_service_data:
     driver: local

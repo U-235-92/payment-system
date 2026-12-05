@@ -3,12 +3,10 @@ import org.openapitools.generator.gradle.plugin.tasks.GenerateTask
 
 plugins {
 	java
-	id("java-library")
 	id("maven-publish")
-	id("io.freefair.lombok") version "9.2.0"
-	id("org.openapi.generator") version "7.18.0"
-	id("org.springframework.boot") version "4.0.2"
-	id("io.spring.dependency-management") version "1.1.7"
+	alias { libs.plugins.openapi.generator }
+	alias { libs.plugins.spring.boot }
+	alias { libs.plugins.spring.dependency.management }
 }
 
 group = "aq.payment-system"
@@ -18,7 +16,7 @@ extra["springCloudVersion"] = "2025.1.0"
 
 val artifact = "person-service"
 
-val specificationArtifactVersion = "3.0.0-dev"
+val specificationArtifactVersion = "7.0.3-dev"
 val specificationArtifactJarName = "${artifact}-api-specification-${specificationArtifactVersion}.jar"
 
 val openApiSpecificationYamlPath = "$rootDir/openapi/${artifact}-api-specification.yaml"
@@ -52,6 +50,15 @@ springBoot {
 
 repositories {
 	mavenCentral()
+	maven {
+		name = System.getProperty("LOCAL_REPO_NAME")
+		url = uri(System.getProperty("LOCAL_REPO_URL"))
+		isAllowInsecureProtocol = true
+		credentials {
+			username = System.getProperty("LOCAL_REPO_USERNAME")
+			password = System.getProperty("LOCAL_REPO_PASSWORD")
+		}
+	}
 }
 
 sourceSets {
@@ -69,68 +76,49 @@ dependencyManagement {
 	}
 }
 
-val dependencyVersionMap = mapOf(
-//	Mapping
-	"mapstruct" to "1.6.3",
-
-//	Lombok MapStruct binding
-	"lombok-mapstruct-binding" to "0.2.0",
-
-//	Hibernate
-	"hibernate-envers" to "7.2.6.Final",
-
-//	Observability
-	"opentelemetry-api" to "1.59.0",
-	"opentelemetry-sdk" to "1.59.0",
-	"opentelemetry-annotations" to "2.25.0",
-	"logstash-encoder" to "9.0",
-
-//	Spring
-	"spring-data-envers" to "4.0.4",
-	"spring-boot-starter-aop" to "4.0.0-M2",
-	"spring-cloud-starter-openfeign" to "5.0.1",
-
-//	Resilience4j
-	"resilience4j" to "2.4.0",
-
-//	Test
-	"testcontainers" to "2.0.3",
-	"testcontainers-keycloak" to "4.1.1",
-
-//	OpenApi
-	"springdoc-openapi" to "3.0.2"
-)
-
 dependencies {
-//	Spring common
-	implementation("org.springframework.boot:spring-boot-starter-validation")
-	implementation("org.springframework.boot:spring-boot-starter-aop:${dependencyVersionMap.getValue("spring-boot-starter-aop")}")
+//	Spring web
+	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 
 //	Spring data
+	implementation(libs.spring.envers)
 	implementation("org.springframework.boot:spring-boot-starter-data-jpa")
 	implementation("org.springframework.boot:spring-boot-h2console")
 	implementation("org.springframework.boot:spring-boot-starter-flyway")
 	implementation("org.flywaydb:flyway-database-postgresql")
-	implementation("org.springframework.data:spring-data-envers:${dependencyVersionMap.getValue("spring-data-envers")}")
 	runtimeOnly("org.postgresql:postgresql")
 	runtimeOnly("com.h2database:h2")
 
-//	Spring web
-	implementation("org.springframework.boot:spring-boot-starter-webmvc")
+//	Spring AOP
+	implementation(libs.spring.aop)
 
 //	Spring security
 	implementation("org.springframework.boot:spring-boot-starter-security")
 	implementation("org.springframework.boot:spring-boot-starter-security-oauth2-resource-server")
 
+//	Spring Validation
+	implementation("org.springframework.boot:spring-boot-starter-validation")
+
 //	Mapping
-	implementation("org.mapstruct:mapstruct:${dependencyVersionMap.getValue("mapstruct")}")
-	annotationProcessor("org.mapstruct:mapstruct-processor:${dependencyVersionMap.getValue("mapstruct")}")
+	implementation(libs.mapstruct)
+	annotationProcessor(libs.mapstruct.processor)
+	annotationProcessor(libs.mapstruct.lombok.binding)
 
-//	Lombok MapStruct binding
-	annotationProcessor("org.projectlombok:lombok-mapstruct-binding:${dependencyVersionMap.getValue("lombok-mapstruct-binding")}")
+//	Resilience
+	implementation("org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j")
 
-//	Resilience4j
-	implementation("io.github.resilience4j:resilience4j-spring-boot4:${dependencyVersionMap.getValue("resilience4j")}")
+//	OpenApi
+	implementation(libs.spring.openapi)
+
+//	Observability
+	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
+	implementation("io.opentelemetry:opentelemetry-exporter-otlp")
+	implementation("org.springframework.boot:spring-boot-starter-actuator")
+	implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
+
+//	Lombok
+	compileOnly("org.projectlombok:lombok")
+	annotationProcessor("org.projectlombok:lombok")
 
 //	Test
 	testImplementation("org.testcontainers:testcontainers-postgresql")
@@ -142,33 +130,14 @@ dependencies {
 	testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
 	testImplementation("org.springframework.boot:spring-boot-starter-security-test")
 	testImplementation("org.springframework.boot:spring-boot-testcontainers")
-	testImplementation("org.testcontainers:testcontainers:${dependencyVersionMap.getValue("testcontainers")}")
+	testImplementation(libs.testcontainers)
 	testImplementation("org.testcontainers:testcontainers-grafana")
 	testImplementation("org.testcontainers:testcontainers-junit-jupiter")
-	testImplementation("org.springframework.boot:spring-boot-starter-opentelemetry-test")
-	testImplementation("com.github.dasniko:testcontainers-keycloak:${dependencyVersionMap.getValue("testcontainers-keycloak")}")
+	testImplementation(libs.testcontainers.keycloak)
 	testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 
-//	OpenApi
-	implementation("tools.jackson.core:jackson-core")
-	implementation("tools.jackson.core:jackson-databind")
-	implementation("com.fasterxml.jackson.core:jackson-annotations")
-	implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310")
-	implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:${dependencyVersionMap.getValue("springdoc-openapi")}")
-
-//	Observability
-	implementation("org.springframework.boot:spring-boot-starter-actuator")
-	implementation("org.springframework.boot:spring-boot-starter-opentelemetry")
-	implementation("io.opentelemetry:opentelemetry-exporter-otlp")
-	implementation("io.opentelemetry.instrumentation:opentelemetry-instrumentation-annotations:${dependencyVersionMap.getValue("opentelemetry-annotations")}")
-	implementation("io.micrometer:micrometer-registry-prometheus")
-	runtimeOnly("io.micrometer:micrometer-registry-prometheus")
-	implementation("net.logstash.logback:logstash-logback-encoder:${dependencyVersionMap.getValue("logstash-encoder")}")
-
 //	Util
-	compileOnly("org.projectlombok:lombok")
-	annotationProcessor("org.projectlombok:lombok")
-	developmentOnly("org.springframework.boot:spring-boot-devtools")
+	implementation(libs.common.utils)
 }
 
 tasks.withType<Test> {

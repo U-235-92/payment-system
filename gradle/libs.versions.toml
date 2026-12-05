@@ -30,7 +30,7 @@ common-utils = "5.4.0"
 # SPECS VERSIONS
 currency-rate-service-api-spec = "7.0.2-dev"
 person-service-api-spec = "7.0.3-dev"
-transaction-service-api-spec = "7.0.10-dev"
+transaction-service-api-spec = "7.0.11-dev"
 wallet-service-api-spec = "7.0.8-dev"
 payment-service-api-spec = "7.0.6-dev"
 fake-payment-provider-service-api-spec = "7.0.7-dev"

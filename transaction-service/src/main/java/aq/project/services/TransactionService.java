@@ -113,7 +113,9 @@ public class TransactionService {
         BigDecimal walletFee = feeService.evaluateFeeForAmount(walletConvertedAmount);
         BigDecimal walletTotalAmount = walletFee.add(walletConvertedAmount);
 
-        InitTransaction initTransaction = initTransactionRepository.get(operationId);
+        InitTransaction initTransaction = initTransactionRepository.get(operationId)
+                .orElseThrow(() -> new EntityNotFoundException(String.format(
+                        "Not found init transaction operation with id: [%s]", operationId)));
 
 //        Check if reserved amount >= current [converted + fee] amount of confirm request
         if(initTransaction.getAmount().compareTo(walletTotalAmount) < 0)

@@ -8,6 +8,7 @@ import org.springframework.validation.annotation.Validated;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Validated
@@ -22,10 +23,10 @@ public class InitTransactionRepository {
         repository.put(initTransaction.getId(), initTransaction);
     }
 
-    public InitTransaction get(
+    public Optional<InitTransaction> get(
             @NotNull UUID initTransactionId
     ) {
-        return repository.get(initTransactionId);
+        return Optional.ofNullable(repository.get(initTransactionId));
     }
 
     public void remove(

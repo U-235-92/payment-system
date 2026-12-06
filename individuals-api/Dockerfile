@@ -1,4 +1,4 @@
-FROM gradle:jdk25-alpine AS builder
+FROM gradle:jdk27-alpine AS builder
 
 WORKDIR /source
 
@@ -8,11 +8,12 @@ COPY ./individuals-api/src ./src
 COPY ./individuals-api/openapi ./openapi
 COPY ./individuals-api/build.gradle.kts ./build.gradle.kts
 COPY ./individuals-api/dev.env ./.env
+COPY ../_gradle ../_gradle
 
 #Build project
 RUN gradle --no-daemon clean genApi genApi bootJar -x test
 
-FROM eclipse-temurin:25-jre
+FROM eclipse-temurin:27-jre
 
 RUN apt-get update && apt-get install -y curl
 

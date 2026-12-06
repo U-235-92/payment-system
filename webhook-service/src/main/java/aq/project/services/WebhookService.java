@@ -108,7 +108,15 @@ public class WebhookService {
         UUID transactionId = updateStatusOperationRequestDto.getTransactionId();
         UUID operationId = updateStatusOperationRequestDto.getId();
 
-        OperationType operationType = OperationType.valueOf(updateStatusOperationRequestDto.getOperationType());;
+        OperationType operationType;
+
+        try {
+            operationType = OperationType.valueOf(updateStatusOperationRequestDto.getOperationType());;
+        } catch (IllegalArgumentException e) {
+            log.error("Invalid operation type: [{}]", updateStatusOperationRequestDto.getOperationType());
+
+            throw e;
+        }
 
         Optional<PaymentProviderCallback> paymentProviderCallbackOptional = paymentProviderCallbackRepository
                 .findById(operationId);

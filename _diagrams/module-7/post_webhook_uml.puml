@@ -12,7 +12,7 @@ alt POST webhook-события
 	payment_provider_service <- kafka : Извлечение опубликованного события [transaction];
 	payment_provider_service -> payment_provider_service : Обработка извлеченного запроса [transaction];
 	
-	payment_provider_service -> webhook_service : Отправка dto [webhook-transaction] POST /api/v1/webhook/payment-provider;
+	payment_provider_service -> webhook_service : Отправка dto [webhook-transaction] POST /api/v1/webhooks/payment-provider;
 	
 	webhook_service -> webhook_service : Валидация полученного dto [webhook-transaction] по токену доверенного источника;
 	

@@ -4,6 +4,8 @@ import aq.project.dto.*;
 import aq.project.entities.InitTransaction;
 import aq.project.entities.Transaction;
 import aq.project.exceptions.EntityNotFoundException;
+import aq.project.exceptions.InsufficientAmountException;
+import aq.project.exceptions.UnexpectedPaymentTypeException;
 import aq.project.mappers.TransactionMapper;
 import aq.project.repositories.InitTransactionRepository;
 import aq.project.repositories.TransactionRepository;
@@ -72,7 +74,7 @@ public class TransactionService {
             }
 
             default -> {
-                throw new IllegalStateException("Unexpected payment type: " + paymentType);
+                throw new UnexpectedPaymentTypeException("Unexpected payment type: " + paymentType);
             }
         }
     }
@@ -119,7 +121,7 @@ public class TransactionService {
 
 //        Check if reserved amount >= current [converted + fee] amount of confirm request
         if(initTransaction.getAmount().compareTo(walletTotalAmount) < 0)
-            throw new IllegalStateException(
+            throw new InsufficientAmountException(
                     String.format("Insufficient amount for [%s] transaction with wallet id: [%s]",
                             confirmTransactionRequestDto.getPaymentType(), confirmTransactionRequestDto.getWalletId()));
 

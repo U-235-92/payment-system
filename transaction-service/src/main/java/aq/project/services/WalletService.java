@@ -2,6 +2,7 @@ package aq.project.services;
 
 import aq.project.dto.*;
 import aq.project.entities.Transaction;
+import aq.project.util.ResponseEntityHandler;
 import aq.project.utils.jwt.JwtUtil;
 import aq.project.utils.resilence.Fallback;
 import aq.project.utils.telemetry.TraceContext;
@@ -10,9 +11,11 @@ import aq.project.wallet_service.WalletApiClient;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -38,7 +41,10 @@ public class WalletService {
         String traceId = traceContext.getTraceId();
         String authorization = JwtUtil.toBearerToken(tokenService.getAdminJwt());
 
-        return walletApiClient.getWalletInfo(walletId, traceId, authorization).getBody();
+        ResponseEntity<WalletInfoResponseDto> responseEntity = walletApiClient
+                .getWalletInfo(walletId, traceId, authorization);
+
+        return ResponseEntityHandler.handleResponseWithBody(responseEntity);
     }
 
     public WalletInfoResponseDto getWalletInfoRetryFallback(
@@ -86,7 +92,9 @@ public class WalletService {
 
         log.debug(">>>>> Attempt to send [DEPOSIT] transaction with id: [{}] into [wallet-service]", transactionId);
 
-        walletApiClient.depositWallet(dto, traceId, authorization);
+        ResponseEntity<UUID> responseEntity = walletApiClient.depositWallet(dto, traceId, authorization);
+
+        ResponseEntityHandler.handleResponseWithBody(responseEntity);
 
         log.debug(">>>>> Success attempt to send [DEPOSIT] transaction with id: [{}] into [wallet-service]", transactionId);
     }
@@ -100,8 +108,7 @@ public class WalletService {
         String exceptionClass =  exception.getClass().getSimpleName();
         String exceptionMessage = exception.getMessage();
 
-        String message = String.format(
-                "%s occurred during deposit wallet with id: [%s]. Exception message: %s",
+        String message = String.format("%s occurred during deposit wallet with id: [%s]. Exception message: %s",
                 exceptionClass, transaction.getWalletId(), exceptionMessage);
 
         fallback.handleRetryFallback(action, message, exception);
@@ -128,7 +135,9 @@ public class WalletService {
 
         log.debug(">>>>> Attempt to send [WITHDRAWAL] transaction with id: [{}] into [wallet-service]", transactionId);
 
-        walletApiClient.withdrawalWallet(dto, traceId, authorization);
+        ResponseEntity<UUID> responseEntity = walletApiClient.withdrawalWallet(dto, traceId, authorization);
+
+        ResponseEntityHandler.handleResponseWithBody(responseEntity);
 
         log.debug(">>>>> Success attempt to send [WITHDRAWAL] transaction with id: [{}] into [wallet-service]", transactionId);
     }
@@ -142,8 +151,7 @@ public class WalletService {
         String exceptionClass =  exception.getClass().getSimpleName();
         String exceptionMessage = exception.getMessage();
 
-        String message = String.format(
-                "%s occurred during withdrawal wallet with id: [%s]. Exception message: %s",
+        String message = String.format("%s occurred during withdrawal wallet with id: [%s]. Exception message: %s",
                 exceptionClass, transaction.getWalletId(), exceptionMessage);
 
         fallback.handleRetryFallback(action, message, exception);
@@ -180,7 +188,9 @@ public class WalletService {
         log.debug(">>>>> Attempt to send [TRANSFER] transaction with id: [{}] into [wallet-service]",
                 transactionId);
 
-        walletApiClient.transferWallet(dto, traceId, authorization);
+        ResponseEntity<List<UUID>> responseEntity = walletApiClient.transferWallet(dto, traceId, authorization);
+
+        ResponseEntityHandler.handleResponseWithBody(responseEntity);
 
         log.debug(">>>>> Success attempt to send [TRANSFER] transaction with id: [{}] into [wallet-service]",
                 transactionId);
@@ -195,8 +205,8 @@ public class WalletService {
         String exceptionClass =  exception.getClass().getSimpleName();
         String exceptionMessage = exception.getMessage();
 
-        String message = String.format(
-                "%s occurred during transfer from wallet with id: [%s] to wallet with id: [%s]. Exception message: %s",
+        String message = String.format("%s occurred during transfer from wallet with id: [%s] to wallet with id: [%s]. " +
+                        "Exception message: %s",
                 exceptionClass, transaction.getWalletId(), transaction.getTargetWalletId(), exceptionMessage);
 
         fallback.handleRetryFallback(action, message, exception);

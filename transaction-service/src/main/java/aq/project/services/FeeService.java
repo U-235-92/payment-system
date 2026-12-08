@@ -1,5 +1,6 @@
 package aq.project.services;
 
+import aq.project.exceptions.IllegalFeeException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,7 +18,7 @@ public class FeeService {
 
     public BigDecimal evaluateFeeForAmount(BigDecimal amount) {
         if(defaultFeePercent.compareTo(BigDecimal.ZERO) < 0)
-            throw new IllegalStateException(
+            throw new IllegalFeeException(
                     String.format("Illegal default fee percent value: [%s]", defaultFeePercent));
 
         return amount.multiply(defaultFeePercent);

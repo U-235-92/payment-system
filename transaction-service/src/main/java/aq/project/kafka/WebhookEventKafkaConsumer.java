@@ -45,9 +45,20 @@ public class WebhookEventKafkaConsumer {
 
                 default -> log.error("Received unknown operation status: [{}]", webhookEventStatus);
             }
-        } catch (IllegalStateException | EntityNotFoundException e) {
-            log.error("[{}]: {} occurred while update transaction status. Exception message: {}",
-                    traceId, e.getClass().getSimpleName(), e.getMessage());
+        } catch (EntityNotFoundException e) {
+            logOnException(traceId, e);
+
+        } catch (Exception e) {
+            logOnException(traceId, e);
+            throw e;
         }
+    }
+
+    private void logOnException(
+            String traceId,
+            Exception e
+    ) {
+        log.error("[{}]: {} occurred while update transaction status. Exception message: {}",
+                traceId, e.getClass().getSimpleName(), e.getMessage());
     }
 }

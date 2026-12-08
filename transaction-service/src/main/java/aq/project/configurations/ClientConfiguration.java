@@ -33,7 +33,6 @@ public class ClientConfiguration {
                 switch(group.name()) {
                     case "wallet-service" -> clientBuilder
                             .baseUrl(walletServiceBaseUri)
-                            .defaultStatusHandler(ClientErrorHandler::isErrorResponse, ClientErrorHandler::onClientErrorResponse)
                             .build();
 
                     case "keycloak-service" -> clientBuilder

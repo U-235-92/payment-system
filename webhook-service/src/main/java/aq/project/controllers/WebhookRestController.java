@@ -1,7 +1,6 @@
 package aq.project.controllers;
 
 import aq.project.controller.WebhookRestControllerApi;
-import aq.project.dto.UpdateStatusOperationRequestDto;
 import aq.project.services.WebhookService;
 import aq.project.utils.telemetry.TraceContext;
 import aq.project.utils.telemetry.TraceFactory;
@@ -21,12 +20,12 @@ public class WebhookRestController implements WebhookRestControllerApi {
     public ResponseEntity<Void> confirmOperationWebhook(
             String xAccessTokenHash,
             String xAccessTokenEncoding,
-            UpdateStatusOperationRequestDto updateStatusOperationRequestDto,
+            String rawStringDto,
             String xTraceId
     ) {
         TraceFactory.setUpTraceId(traceContext, xTraceId);
 
-        webhookService.confirmOperation(updateStatusOperationRequestDto);
+        webhookService.confirmOperation(rawStringDto);
 
         return ResponseEntity.ok().build();
     }

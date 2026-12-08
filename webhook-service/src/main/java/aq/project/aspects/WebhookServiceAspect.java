@@ -1,9 +1,7 @@
 package aq.project.aspects;
 
-import aq.project.dto.UpdateStatusOperationRequestDto;
 import aq.project.utils.telemetry.ServiceAspectHandler;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -12,8 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.validation.annotation.Validated;
-
-import java.util.UUID;
 
 @Aspect
 @Order(1)
@@ -28,21 +24,16 @@ public class WebhookServiceAspect {
     private final ServiceAspectHandler serviceAspectHandler;
 
     @Around("execution(* aq.project.services.WebhookService.confirmOperation(..)) " +
-            "&& args(updateStatusOperationRequestDto)")
+            "&& args(rawStringDto)")
     public void confirmOperation(
             ProceedingJoinPoint pjp,
-            @NotNull @Valid UpdateStatusOperationRequestDto updateStatusOperationRequestDto
+            @NotBlank String rawStringDto
     ) throws Throwable {
 //        Prepare handler metadata
         String actionName = "confirm-operation";
         String tracerName = serviceName + "." + actionName + "-tracer";
 
-        String operationType = updateStatusOperationRequestDto.getOperationType();
-
-        UUID transactionId = updateStatusOperationRequestDto.getTransactionId();
-
-        String logOnBeginning = String.format("Received request to handle [%s] operation for transaction with id: [%s]",
-                operationType, transactionId);
+        String logOnBeginning = "Received request to handle operation for transaction";
 
 //        Handler logic call
         serviceAspectHandler.handle(

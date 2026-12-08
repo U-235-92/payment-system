@@ -4,8 +4,12 @@ import aq.project._utils.ContainerPropertiesConfigurer;
 import aq.project._utils.Containers;
 import aq.project._utils.FallbackAssert;
 import aq.project._utils.entities.WebhookServiceEntities;
+import aq.project.dto.OperationType;
+import aq.project.dto.Status;
 import aq.project.dto.UpdateStatusOperationRequestDto;
+import aq.project.exceptions.DuplicateOperationRequestException;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.UnknownBodyRequestException;
 import aq.project.exceptions.UnknownOperationTypeException;
 import aq.project.repositories.PaymentProviderCallbackRepository;
 import aq.project.repositories.UnknownCallbackRepository;
@@ -25,6 +29,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Collections;
 import java.util.Properties;
@@ -50,6 +55,9 @@ public class ConfirmOperationIT {
 
     @Autowired
     private UnknownCallbackRepository unknownCallbackRepository;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private static AdminClient adminClient;
 
@@ -89,45 +97,116 @@ public class ConfirmOperationIT {
 //        Arrange
         UpdateStatusOperationRequestDto updateStatusOperationRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
+        updateStatusOperationRequestDto.setOperationType(OperationType.TRANSACTION.getValue());
 
         UUID transactionId = updateStatusOperationRequestDto.getTransactionId();
 
+        String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
+
 //        Act & Assert
-        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(updateStatusOperationRequestDto));
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(rawStringDto));
 
         Assertions.assertTrue(() -> paymentProviderCallbackRepository.findByTransactionId(transactionId).isPresent());
     }
 
     @Test
-    public void successConfirmOperationOnDuplicateRequestByOperationId() {
+    public void failureConfirmOperationOnDuplicateRequestByOperationId() {
 //        Arrange
+        UUID operationId = UUID.randomUUID();
+
         UpdateStatusOperationRequestDto updateStatusOperationFirstRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
+        updateStatusOperationFirstRequestDto.setId(operationId);
 
         UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
+        updateStatusOperationSecondRequestDto.setId(operationId);
+
+        String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
+        String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
 
 //        Act & Assert
-        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(updateStatusOperationFirstRequestDto));
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
 
-        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(updateStatusOperationSecondRequestDto));
+        Assertions.assertThrows(DuplicateOperationRequestException.class,
+                () -> webhookService.confirmOperation(secondRawStringDto));
     }
 
     @Test
-    public void successConfirmOperationOnDuplicateRequestByTransactionId() {
+    public void failureConfirmOperationOnDuplicateRequestByTransactionId() {
 //        Arrange
+        UUID transactionId = UUID.randomUUID();
+
         UpdateStatusOperationRequestDto updateStatusOperationFirstRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
+        updateStatusOperationFirstRequestDto.setTransactionId(transactionId);
+        updateStatusOperationFirstRequestDto.setOperationType(OperationType.TRANSACTION.getValue());
 
         UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
+        updateStatusOperationSecondRequestDto.setTransactionId(transactionId);
+        updateStatusOperationSecondRequestDto.setOperationType(OperationType.TRANSACTION.getValue());
 
-        updateStatusOperationSecondRequestDto.setId(UUID.randomUUID());
+
+        String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
+        String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
 
 //        Act & Assert
-        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(updateStatusOperationFirstRequestDto));
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
 
-        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(updateStatusOperationSecondRequestDto));
+        Assertions.assertThrows(DuplicateOperationRequestException.class,
+                () -> webhookService.confirmOperation(secondRawStringDto));
+    }
+
+    @Test
+    public void failureConfirmOperationOnDuplicateRequestByPaymentId() {
+//        Arrange
+        UUID paymentId = UUID.randomUUID();
+
+        UpdateStatusOperationRequestDto updateStatusOperationFirstRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationFirstRequestDto.setPaymentId(paymentId);
+        updateStatusOperationFirstRequestDto.setOperationType(OperationType.PAYOUT.getValue());
+
+        UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationSecondRequestDto.setPaymentId(paymentId);
+        updateStatusOperationSecondRequestDto.setOperationType(OperationType.PAYOUT.getValue());
+
+
+        String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
+        String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
+
+//        Act & Assert
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
+
+        Assertions.assertThrows(DuplicateOperationRequestException.class,
+                () -> webhookService.confirmOperation(secondRawStringDto));
+    }
+
+    @Test
+    public void failureConfirmOperationOnDuplicateRequestWhenOperationStatusesAreDifferent() {
+//        Arrange
+        UUID operationId = UUID.randomUUID();
+
+        UpdateStatusOperationRequestDto updateStatusOperationFirstRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationFirstRequestDto.setId(operationId);
+        updateStatusOperationFirstRequestDto.setStatus(Status.SUCCESS);
+
+        UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationSecondRequestDto.setId(operationId);
+        updateStatusOperationSecondRequestDto.setStatus(Status.FAIL);
+
+        String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
+        String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
+
+//        Act & Assert
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
+
+        Assertions.assertThrows(DuplicateOperationRequestException.class,
+                () -> webhookService.confirmOperation(secondRawStringDto));
     }
 
     @Test
@@ -140,11 +219,23 @@ public class ConfirmOperationIT {
 
         UUID operationId = updateStatusOperationRequestDto.getId();
 
+        String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
+
 //        Act & Assert
         Assertions.assertThrows(UnknownOperationTypeException.class,
-                () -> webhookService.confirmOperation(updateStatusOperationRequestDto));
+                () -> webhookService.confirmOperation(rawStringDto));
 
         Assertions.assertTrue(() -> unknownCallbackRepository.findById(operationId).isPresent());
+    }
+
+    @Test
+    public void failureOnUnknownRequestBody() {
+//        Arrange
+        String rawStringDto = "Unknown body";
+
+//        Act & Assert
+        Assertions.assertThrows(UnknownBodyRequestException.class,
+                () -> webhookService.confirmOperation(rawStringDto));
     }
 
     @Test
@@ -155,9 +246,11 @@ public class ConfirmOperationIT {
 
         updateStatusOperationRequestDto.setId(null);
 
+        String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
+
 //        Act & Assert
         Assertions.assertThrows(ConstraintViolationException.class,
-                () -> webhookService.confirmOperation(updateStatusOperationRequestDto));
+                () -> webhookService.confirmOperation(rawStringDto));
     }
 
     @Test
@@ -165,9 +258,12 @@ public class ConfirmOperationIT {
 //        Arrange
         UpdateStatusOperationRequestDto updateStatusOperationRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
+        updateStatusOperationRequestDto.setOperationType(OperationType.TRANSACTION.getValue());
+
+        String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
 
 //        Act & Assert
         FallbackAssert.assertThrowsRateLimit(FallbackOperationException.class,
-                () -> webhookService.confirmOperation(updateStatusOperationRequestDto));
+                () -> webhookService.confirmOperation(rawStringDto));
     }
 }

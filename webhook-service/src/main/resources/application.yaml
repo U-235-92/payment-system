@@ -46,6 +46,11 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
 
+  cloud:
+    circuitbreaker:
+      resilience4j:
+        enabled: false
+
 resilience4j:
   ratelimiter:
     instances:

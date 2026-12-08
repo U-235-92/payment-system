@@ -1,83 +1,162 @@
 package aq.project.controllers.handlers;
 
-import aq.project.dto.ErrorDto;
-import aq.project.exceptions.FallbackOperationException;
-import aq.project.exceptions.UnknownOperationStatusException;
-import aq.project.exceptions.UnknownOperationTypeException;
+import aq.project.dto.ProblemDetail;
+import aq.project.exceptions.*;
 import aq.project.utils.logging.ControllerExceptionLogger;
 import aq.project.utils.rest_controller_error_handle.ErrorResponseEntityFactory;
+import aq.project.utils.telemetry.TraceContext;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@Slf4j
 @RestControllerAdvice
 @RequiredArgsConstructor
 public class WebhookRestControllerExceptionHandler {
 
+    private final TraceContext traceContext;
+
     private final ControllerExceptionLogger controllerExceptionLogger;
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<ErrorDto> onConstraintViolationException(ConstraintViolationException e) {
+    public ResponseEntity<ProblemDetail> onConstraintViolationException(
+            HttpServletRequest request,
+            ConstraintViolationException e
+    ) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         controllerExceptionLogger.logException(e, status);
 
-        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "VALIDATION_FAILED";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
     @ExceptionHandler(UnknownOperationTypeException.class)
-    public ResponseEntity<ErrorDto> onUnknownOperationTypeException(UnknownOperationTypeException e) {
+    public ResponseEntity<ProblemDetail> onUnknownOperationTypeException(
+            HttpServletRequest request,
+            UnknownOperationTypeException e
+    ) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         controllerExceptionLogger.logException(e, status);
 
-        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "UNKNOWN_OPERATION_TYPE";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
     @ExceptionHandler(UnknownOperationStatusException.class)
-    public ResponseEntity<ErrorDto> onUnknownOperationStatusException(UnknownOperationStatusException e) {
+    public ResponseEntity<ProblemDetail> onUnknownOperationStatusException(
+            HttpServletRequest request,
+            UnknownOperationStatusException e
+    ) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         controllerExceptionLogger.logException(e, status);
 
-        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "UNKNOWN_OPERATION_STATUS";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ErrorDto> onIllegalStateException(IllegalStateException e) {
+    @ExceptionHandler(UnknownBodyRequestException.class)
+    public ResponseEntity<ProblemDetail> onUnknownBodyRequestException(
+            HttpServletRequest request,
+            UnknownBodyRequestException e
+    ) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
         controllerExceptionLogger.logException(e, status);
 
-        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "UNKNOWN_REQUEST_BODY";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorDto> onIllegalArgumentException(IllegalArgumentException e) {
-        HttpStatus status = HttpStatus.BAD_REQUEST;
+    @ExceptionHandler(DuplicateOperationRequestException.class)
+    public ResponseEntity<ProblemDetail> onDuplicateOperationRequestException(
+            HttpServletRequest request,
+            DuplicateOperationRequestException e
+    ) {
+        HttpStatus status = HttpStatus.CONFLICT;
 
         controllerExceptionLogger.logException(e, status);
 
-        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "NOT_IDEMPOTENT_REQUEST";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
     @ExceptionHandler(FallbackOperationException.class)
-    public ResponseEntity<ErrorDto> onFallbackOperationException(FallbackOperationException e) {
+    public ResponseEntity<ProblemDetail> onFallbackOperationException(
+            HttpServletRequest request,
+            FallbackOperationException e
+    ) {
         HttpStatus status = HttpStatus.INTERNAL_SERVER_ERROR;
 
         controllerExceptionLogger.logException(e, status);
 
-        return ErrorResponseEntityFactory.getErrorResponseEntity(getErrorDto(e), status);
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "SERVICE_CALL_LIMIT_EXCEEDED";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
-    private ErrorDto getErrorDto(Exception e) {
-        return ErrorDto.builder()
-                .message(e.getMessage())
+    private ProblemDetail getProblemDetail(
+            int status,
+            String title,
+            String detail,
+            String code,
+            String instance
+    ) {
+        String traceId = traceContext.getTraceId();
+
+        return ProblemDetail.builder()
+                .title(title)
+                .status(status)
+                .detail(detail)
+                .instance(instance)
+                .code(code)
+                .traceId(traceId)
                 .build();
     }
 }

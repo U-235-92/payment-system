@@ -10,7 +10,6 @@ import aq.project.kafka.events.WebhookEventStatus;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
-import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -19,8 +18,6 @@ import java.util.UUID;
 public interface WebhookMapper {
 
     WebhookMapper INSTANCE = Mappers.getMapper(WebhookMapper.class);
-
-    ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     @Mapping(target = "paymentId", source = "paymentId")
     @Mapping(target = "transactionId", source = "transactionId")
@@ -62,14 +59,14 @@ public interface WebhookMapper {
     @Mapping(target = "id", source = "id")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "body", expression = "java(toCallbackBody(dto))")
+    @Mapping(target = "body", ignore = true)
     @Mapping(target = "processed", ignore = true)
     UnknownCallback toUnknownCallbackRepository(UpdateStatusOperationRequestDto dto);
 
     @Mapping(target = "id", source = "id")
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "body", expression = "java(toCallbackBody(dto))")
+    @Mapping(target = "body", ignore = true)
     @Mapping(target = "transactionId", source = "transactionId")
     @Mapping(target = "paymentId", source = "paymentId")
     @Mapping(target = "operationType", source = "operationType")
@@ -77,8 +74,4 @@ public interface WebhookMapper {
     @Mapping(target = "webhookStatus", source = "status")
     @Mapping(target = "processed", ignore = true)
     PaymentProviderCallback toPaymentProviderCallback(UpdateStatusOperationRequestDto dto);
-
-    default String toCallbackBody(UpdateStatusOperationRequestDto dto) {
-        return OBJECT_MAPPER.writeValueAsString(dto);
-    }
 }

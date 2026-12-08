@@ -4,6 +4,8 @@ import aq.project.dto.*;
 import aq.project.entities.Wallet;
 import aq.project.entities.WalletOperation;
 import aq.project.exceptions.EntityNotFoundException;
+import aq.project.exceptions.InsufficientAmountException;
+import aq.project.exceptions.WalletBlockedException;
 import aq.project.mappers.OperationMapper;
 import aq.project.mappers.WalletMapper;
 import aq.project.repositories.WalletOperationRepository;
@@ -268,7 +270,7 @@ public class WalletService {
             return wallet.getId();
 
         } else {
-            throw new IllegalStateException(
+            throw new InsufficientAmountException(
                     String.format("Amount of withdrawal operation: [%s %s] is exceeded current balance of wallet",
                             amount, withdrawalWalletRequestDto.getCurrencyCode()));
         }
@@ -278,7 +280,7 @@ public class WalletService {
             WithdrawalWalletRequestDto withdrawalWalletRequestDto,
             Exception exception
     ) throws Exception {
-        if(exception instanceof IllegalStateException
+        if(exception instanceof InsufficientAmountException
                 || exception instanceof EntityNotFoundException)
             throw exception;
 
@@ -350,7 +352,7 @@ public class WalletService {
             return List.of(sourceWalletId, targetWalletId);
 
         } else {
-            throw new IllegalStateException(
+            throw new InsufficientAmountException(
                     String.format("Amount of transfer operation: [%s %s] is exceeded current balance of source wallet",
                             totalAmount, transferWalletRequestDto.getCurrencyCode()));
         }
@@ -360,7 +362,7 @@ public class WalletService {
             TransferWalletRequestDto transferWalletRequestDto,
             Exception exception
     ) throws Exception {
-        if(exception instanceof IllegalStateException
+        if(exception instanceof InsufficientAmountException
                 || exception instanceof EntityNotFoundException)
             throw exception;
 
@@ -396,7 +398,7 @@ public class WalletService {
     }
 
     private void onBlockedWallet(UUID walletId, String operation) {
-        throw new IllegalStateException(String.format("Process [%s] is not allowed for wallet with id: [%s]. " +
+        throw new WalletBlockedException(String.format("Process [%s] is not allowed for wallet with id: [%s]. " +
                 "Wallet is blocked", operation, walletId));
     }
 }

@@ -50,16 +50,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         401:
           description: Error occurred if received unauthorized request
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/wallet/info/{id}:
     get:
@@ -100,16 +100,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         401:
           description: Error occurred if received unauthorized request
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/wallet/currency/{id}:
     get:
@@ -150,16 +150,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         401:
           description: Error occurred if received unauthorized request
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/wallet/deposit:
     post:
@@ -201,16 +201,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         401:
           description: Error occurred if received unauthorized request
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/wallet/withdrawal:
     post:
@@ -252,16 +252,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         401:
           description: Error occurred if received unauthorized request
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/wallet/transfer:
     post:
@@ -305,16 +305,16 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         401:
           description: Error occurred if received unauthorized request
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
 tags:
   - name: Wallet
@@ -499,11 +499,24 @@ components:
       enum: [ BUSINESS, PERSONAL ]
       description: Allowed wallet user type
 
-    ErrorDto:
+    ProblemDetail:
       type: object
       x-class-extra-annotation: "@lombok.Builder @lombok.NoArgsConstructor @lombok.AllArgsConstructor"
       properties:
-        message:
+        type:
+          type: string
+          x-field-extra-annotation: "@lombok.Builder.Default"
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
           type: string
         trace_id:
           type: string

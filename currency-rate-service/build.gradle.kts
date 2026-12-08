@@ -15,7 +15,7 @@ extra["springCloudVersion"] = "2025.1.2"
 
 val artifact = "currency-rate-service"
 
-val specificationArtifactVersion = "7.0.2-dev"
+val specificationArtifactVersion = "7.1.0-dev"
 val specificationArtifactJarName = "${artifact}-api-specification-${specificationArtifactVersion}.jar"
 
 val openApiSpecificationYamlPath = "$rootDir/openapi/${artifact}-api-specification.yaml"

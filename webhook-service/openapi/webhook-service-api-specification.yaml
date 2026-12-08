@@ -102,6 +102,7 @@ components:
       properties:
         type:
           type: string
+          x-field-extra-annotation: "@lombok.Builder.Default"
           default: "about:blank"
         title:
           type: string

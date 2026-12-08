@@ -30,6 +30,8 @@ public class TransactionRestControllerExceptionHandler {
     ) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 
+        controllerExceptionLogger.logException(e, status);
+
         String exceptionClass =  e.getClass().getSimpleName();
         String exceptionMessage = e.getMessage();
         String path = request.getRequestURI();

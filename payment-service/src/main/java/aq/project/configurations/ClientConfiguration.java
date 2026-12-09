@@ -1,6 +1,5 @@
 package aq.project.configurations;
 
-import aq.project.utils.client.ClientErrorHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -29,7 +28,6 @@ public class ClientConfiguration {
                 switch(group.name()) {
                     case "fake-payment-provider-service" -> clientBuilder
                             .baseUrl(fakePaymentProviderServiceBaseUri)
-                            .defaultStatusHandler(ClientErrorHandler::isErrorResponse, ClientErrorHandler::onClientErrorResponse)
                             .build();
                 }
             });

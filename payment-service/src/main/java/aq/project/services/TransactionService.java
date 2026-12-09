@@ -7,12 +7,12 @@ import aq.project.entities.Payment;
 import aq.project.fake_payment_provider_service.TransactionApiClient;
 import aq.project.mappers.PaymentMapper;
 import aq.project.repositories.PaymentRepository;
+import aq.project.util.ResponseEntityHandler;
 import aq.project.utils.resilence.Fallback;
 import aq.project.utils.telemetry.TraceFactory;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,30 +57,19 @@ public class TransactionService {
         ResponseEntity<TransactionInfoResponseDto> responseEntity = transactionClient
                 .createTransaction(authorization, createTransactionRequestDto, traceId);
 
-        HttpStatusCode httpStatusCode = responseEntity.getStatusCode();
-
         log.debug(">>>>> Received response on [transaction request] from [fake-payment-provider-service] " +
-                "with status code: {}", httpStatusCode);
+                "with status code: {}", responseEntity.getStatusCode());
 
-        if(httpStatusCode.is2xxSuccessful()) {
+        ResponseEntityHandler.handleResponseWithBody(responseEntity, body -> {
 //            The final process of payment to success/fail state will continue on WebhookEventKafkaConsumer side
 //            See WebhookEventKafkaConsumer.onWebhookEvent(...) for details
-            TransactionInfoResponseDto transactionInfoResponseDto = responseEntity.getBody();
+            UUID transactionId = body.getId();
 
-            log.debug(">>>>> Received response on [transaction request] from [fake-payment-provider-service] " +
-                    "with body: {}", transactionInfoResponseDto);
+            payment.setExternalId(transactionId);
+            payment.processing();
 
-            if(transactionInfoResponseDto != null) {
-                UUID transactionId = transactionInfoResponseDto.getId();
-
-                payment.setExternalId(transactionId);
-                payment.processing();
-
-                paymentRepository.save(payment);
-            } else {
-                throw new IllegalStateException("Received response has no body");
-            }
-        }
+            paymentRepository.save(payment);
+        });
     }
 
     private void handlePendingTransactionPaymentRetryFallback(
@@ -90,8 +79,7 @@ public class TransactionService {
         log.debug(">>>>> Fallback call. Exception details: {}. Message: {}",
                 exception.getClass().getSimpleName(), exception.getMessage());
 
-        if(exception instanceof HttpClientErrorException
-                || exception instanceof IllegalStateException)
+        if(exception instanceof HttpClientErrorException)
             throw exception;
 
         String action = "handle-pending-transaction";
@@ -103,8 +91,7 @@ public class TransactionService {
         String exceptionClassName = exception.getClass().getSimpleName();
         String exceptionMessage = exception.getMessage();
 
-        String message = String.format(
-                "%s occurred during handle of [%s] transaction for transaction with id: [%s]. " +
+        String message = String.format("%s occurred during handle of [%s] transaction for transaction with id: [%s]. " +
                         "Exception message: %s",
                 exceptionClassName, paymentStatus, transactionId, exceptionMessage);
 

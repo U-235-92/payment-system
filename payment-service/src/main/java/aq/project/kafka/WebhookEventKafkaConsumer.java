@@ -63,8 +63,11 @@ public class WebhookEventKafkaConsumer {
                 }
             }
         } catch (EntityNotFoundException e) {
-            log.error("[{}]: {} occurred while update payment status. Exception message: {}",
-                    traceId, e.getClass().getSimpleName(), e.getMessage());
+            logOnException(traceId, e);
+
+        } catch (Exception e) {
+            logOnException(traceId, e);
+            throw e;
         }
     }
 
@@ -82,5 +85,13 @@ public class WebhookEventKafkaConsumer {
     private boolean isUnprocessedPaymentInFailState(Payment payment) {
         return !payment.isProcessed()
                 && payment.getStatus() == PaymentStatus.FAILED;
+    }
+
+    private void logOnException(
+            String traceId,
+            Exception e
+    ) {
+        log.error("[{}]: {} occurred while update payment status. Exception message: {}",
+                traceId, e.getClass().getSimpleName(), e.getMessage());
     }
 }

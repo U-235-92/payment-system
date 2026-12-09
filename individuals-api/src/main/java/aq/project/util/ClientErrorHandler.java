@@ -1,5 +1,6 @@
 package aq.project.util;
 
+import aq.project.dto.ProblemDetail;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.buffer.DataBuffer;
@@ -66,25 +67,29 @@ public class ClientErrorHandler {
     private String getErrorMessage(
             byte[] bytes
     ) {
-        String errorMessage = null;
-
         if(bytes.length == 0) {
-            errorMessage = "No response body provided";
+            return "No response body provided";
+
         } else {
             try {
-                JsonNode jsonTree = objectMapper.readTree(bytes);
-                JsonNode messageNode = jsonTree.get("message");
+                ProblemDetail problemDetail = objectMapper.readValue(bytes, ProblemDetail.class);
 
-                errorMessage = (messageNode == null || messageNode.isNull())
-                        ? new String(bytes, StandardCharsets.UTF_8)
-                        : messageNode.asString();
+                return objectMapper.writeValueAsString(problemDetail);
 
             } catch (JacksonException e) {
-//            Suppressed: response contains no target data
-                errorMessage = new String(bytes, StandardCharsets.UTF_8);
+                try {
+                    JsonNode jsonTree = objectMapper.readTree(bytes);
+                    JsonNode messageNode = jsonTree.get("message");
+
+                    return (messageNode == null || messageNode.isNull())
+                            ? new String(bytes, StandardCharsets.UTF_8)
+                            : messageNode.asString();
+
+                } catch (JacksonException _) {}
+//                Suppressed: response contains no target data
+                return new String(bytes, StandardCharsets.UTF_8);
             }
         }
-        return errorMessage;
     }
 
     private Exception getHttpErrorException(

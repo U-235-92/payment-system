@@ -56,7 +56,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
         401:
           description: Request is unauthorized or credentials are incorrect
 
@@ -99,7 +99,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
         401:
           description: Request is unauthorized or credentials are incorrect
 
@@ -174,11 +174,24 @@ components:
         payment_status:
           $ref: "#/components/schemas/PaymentStatus"
 
-    ErrorDto:
+    ProblemDetail:
       type: object
       x-class-extra-annotation: "@lombok.Builder @lombok.NoArgsConstructor @lombok.AllArgsConstructor"
       properties:
-        message:
+        type:
+          type: string
+          x-field-extra-annotation: "@lombok.Builder.Default"
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
           type: string
         trace_id:
           type: string

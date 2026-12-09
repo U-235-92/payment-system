@@ -49,7 +49,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if was received incorrect request
         401:
           description: Response in case if unauthorized request was received
@@ -57,7 +57,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if error was occurred on service side
 
   /api/v1/transaction/confirm:
@@ -100,7 +100,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if was received incorrect request
         401:
           description: Response in case if unauthorized request was received
@@ -108,7 +108,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if error was occurred on service side
 
   /api/v1/transaction/{id}/status:
@@ -150,7 +150,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if was received incorrect request
         401:
           description: Response in case if unauthorized request was received
@@ -158,7 +158,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if error was occurred on service side
 
   /api/v1/transactions:
@@ -235,7 +235,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if was received incorrect request
         401:
           description: Response in case if unauthorized request was received
@@ -243,7 +243,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if error was occurred on service side
 
   /api/v1/transaction/{id}/fail:
@@ -281,7 +281,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if was received incorrect request
         401:
           description: Response in case if unauthorized request was received
@@ -289,7 +289,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
+                $ref: "#/components/schemas/ProblemDetail"
           description: Response in case if error was occurred on service side
 
 tags:
@@ -481,11 +481,24 @@ components:
       enum: [ PENDING, PROCESSING, COMPLETED, FAILED ]
       description: Allowed transaction statuses
 
-    ErrorDto:
+    ProblemDetail:
       type: object
       x-class-extra-annotation: "@lombok.Builder @lombok.NoArgsConstructor @lombok.AllArgsConstructor"
       properties:
-        message:
+        type:
+          type: string
+          x-field-extra-annotation: "@lombok.Builder.Default"
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
           type: string
         trace_id:
           type: string

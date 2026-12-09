@@ -51,20 +51,20 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         409:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/person/delete-person/{personKeycloakId}:
     delete:
@@ -99,14 +99,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/person/undo-delete-person:
     post:
@@ -141,14 +141,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/person/update-person:
     patch:
@@ -185,14 +185,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/person/undo-update-person:
     post:
@@ -227,14 +227,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
   /api/v1/person/get-person-info/{personKeycloakId}:
     get:
@@ -275,14 +275,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 4xx client error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
         500:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ErrorDto"
-          description: Returns ErrorDto if any 5xx server error was occurred
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
 
 tags:
   - name: Person
@@ -407,11 +407,24 @@ components:
         description:
           type: string
 
-    ErrorDto:
+    ProblemDetail:
       type: object
       x-class-extra-annotation: "@lombok.Builder @lombok.NoArgsConstructor @lombok.AllArgsConstructor"
       properties:
-        message:
+        type:
+          type: string
+          x-field-extra-annotation: "@lombok.Builder.Default"
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
           type: string
         trace_id:
           type: string

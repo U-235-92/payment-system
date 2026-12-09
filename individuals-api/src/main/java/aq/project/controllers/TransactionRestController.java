@@ -2,6 +2,7 @@ package aq.project.controllers;
 
 import aq.project.controller.TransactionRestControllerApi;
 import aq.project.dto.*;
+import aq.project.exceptions.UnexpectedArgumentException;
 import aq.project.services.TransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +36,7 @@ public class TransactionRestController implements TransactionRestControllerApi {
                     .flatMap(response -> Mono.just(ResponseEntity.ok().body(response)));
 
         } catch (IllegalArgumentException e) {
-            return Mono.error(e);
+            return Mono.error(new UnexpectedArgumentException(e.getMessage()));
         }
     }
 
@@ -55,7 +56,7 @@ public class TransactionRestController implements TransactionRestControllerApi {
                     .flatMap(response -> Mono.just(ResponseEntity.ok().body(response)));
 
         } catch (IllegalArgumentException e) {
-            return Mono.error(e);
+            return Mono.error(new UnexpectedArgumentException(e.getMessage()));
         }
     }
 

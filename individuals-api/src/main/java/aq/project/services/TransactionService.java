@@ -3,6 +3,7 @@ package aq.project.services;
 import aq.project.clients.KeycloakServiceClientFacade;
 import aq.project.dto.*;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.UnexpectedArgumentException;
 import aq.project.transaction_service.TransactionApiClient;
 import aq.project.utils.telemetry.TraceFactory;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
@@ -71,7 +72,7 @@ public class TransactionService {
             }
 
             default -> {
-                return Mono.error(new IllegalStateException(String.format("Unexpected payment type: [%s]", type)));
+                return Mono.error(new UnexpectedArgumentException(String.format("Unexpected payment type: [%s]", type)));
             }
         }
     }
@@ -127,7 +128,7 @@ public class TransactionService {
             }
 
             default -> {
-                return Mono.error(new IllegalStateException(String.format("Unexpected payment type: [%s]", type)));
+                return Mono.error(new UnexpectedArgumentException(String.format("Unexpected payment type: [%s]", type)));
             }
         }
     }

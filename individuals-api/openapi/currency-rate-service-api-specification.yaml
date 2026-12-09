@@ -69,13 +69,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
+                $ref: '#/components/schemas/ProblemDetail'
           description: Response in case if currency rate not found
         400:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
+                $ref: '#/components/schemas/ProblemDetail'
           description: Response in case if was received incorrect request
 
   /api/v1/currency-rate/get-currencies:
@@ -181,7 +181,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
+                $ref: '#/components/schemas/ProblemDetail'
           description: Response in case if was received incorrect request
 
   /api/v1/currency-rate/get-rate-provider-info/{code}:
@@ -224,7 +224,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ErrorDto'
+                $ref: '#/components/schemas/ProblemDetail'
           description: Response in case if was received incorrect request
 
 tags:
@@ -304,11 +304,24 @@ components:
           type: string
           example: UP
 
-    ErrorDto:
+    ProblemDetail:
       type: object
       x-class-extra-annotation: "@lombok.Builder @lombok.NoArgsConstructor @lombok.AllArgsConstructor"
       properties:
-        message:
+        type:
+          type: string
+          x-field-extra-annotation: "@lombok.Builder.Default"
+          default: "about:blank"
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+        code:
           type: string
         trace_id:
           type: string

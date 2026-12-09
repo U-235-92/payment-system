@@ -8,17 +8,26 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
+import java.util.function.Consumer;
+
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class ResponseEntityHandler {
 
     public static <T> T handleResponseWithBody(
-            ResponseEntity<T> responseEntity
+            ResponseEntity<T> responseEntity,
+            Consumer<T> onSuccessResponse
     ) {
         if(responseEntity == null)
             throw new NullPointerException("ResponseEntity is null");
 
         if(!responseEntity.hasBody())
             throw new NullPointerException("ResponseEntity body is null");
+
+        if(onSuccessResponse != null) {
+            if(is2xxSuccessful(responseEntity)) {
+                onSuccessResponse.accept(responseEntity.getBody());
+            }
+        }
 
         if(is4xxClientError(responseEntity)) {
             ProblemDetail problemDetail = getProblemDetail(responseEntity);
@@ -35,11 +44,18 @@ public class ResponseEntityHandler {
         return responseEntity.getBody();
     }
 
-    public static void handleResponseWithNoBody(
-            ResponseEntity<?> responseEntity
+    public static <Void> void handleResponseWithNoBody(
+            ResponseEntity<Void> responseEntity,
+            Consumer<Void> onSuccessResponse
     ) {
         if(responseEntity == null)
             throw new NullPointerException("ResponseEntity is null");
+
+        if(onSuccessResponse != null) {
+            if(is2xxSuccessful(responseEntity)) {
+                onSuccessResponse.accept(responseEntity.getBody());
+            }
+        }
 
         if(is4xxClientError(responseEntity)) {
             ProblemDetail problemDetail = getProblemDetail(responseEntity);
@@ -52,6 +68,12 @@ public class ResponseEntityHandler {
 
             throw getHttpServerErrorException(problemDetail);
         }
+    }
+
+    private static boolean is2xxSuccessful(
+            ResponseEntity<?> responseEntity
+    ) {
+        return responseEntity.getStatusCode().is2xxSuccessful();
     }
 
     private static boolean is4xxClientError(

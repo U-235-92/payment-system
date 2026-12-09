@@ -44,7 +44,7 @@ public class WalletService {
         ResponseEntity<WalletInfoResponseDto> responseEntity = walletApiClient
                 .getWalletInfo(walletId, traceId, authorization);
 
-        return ResponseEntityHandler.handleResponseWithBody(responseEntity);
+        return ResponseEntityHandler.handleResponseWithBody(responseEntity, null);
     }
 
     public WalletInfoResponseDto getWalletInfoRetryFallback(
@@ -94,7 +94,7 @@ public class WalletService {
 
         ResponseEntity<UUID> responseEntity = walletApiClient.depositWallet(dto, traceId, authorization);
 
-        ResponseEntityHandler.handleResponseWithBody(responseEntity);
+        ResponseEntityHandler.handleResponseWithBody(responseEntity, null);
 
         log.debug(">>>>> Success attempt to send [DEPOSIT] transaction with id: [{}] into [wallet-service]", transactionId);
     }
@@ -137,7 +137,7 @@ public class WalletService {
 
         ResponseEntity<UUID> responseEntity = walletApiClient.withdrawalWallet(dto, traceId, authorization);
 
-        ResponseEntityHandler.handleResponseWithBody(responseEntity);
+        ResponseEntityHandler.handleResponseWithBody(responseEntity, null);
 
         log.debug(">>>>> Success attempt to send [WITHDRAWAL] transaction with id: [{}] into [wallet-service]", transactionId);
     }
@@ -190,7 +190,7 @@ public class WalletService {
 
         ResponseEntity<List<UUID>> responseEntity = walletApiClient.transferWallet(dto, traceId, authorization);
 
-        ResponseEntityHandler.handleResponseWithBody(responseEntity);
+        ResponseEntityHandler.handleResponseWithBody(responseEntity, null);
 
         log.debug(">>>>> Success attempt to send [TRANSFER] transaction with id: [{}] into [wallet-service]",
                 transactionId);

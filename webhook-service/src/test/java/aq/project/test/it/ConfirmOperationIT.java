@@ -110,6 +110,20 @@ public class ConfirmOperationIT {
     }
 
     @Test
+    public void failureOnUnknownOperationType() {
+//        Arrange
+        UpdateStatusOperationRequestDto updateStatusOperationRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationRequestDto.setOperationType("UNKNOWN_OPERATION");
+
+        String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
+
+//        Act & Assert
+        Assertions.assertThrows(UnknownOperationTypeException.class,
+                () -> webhookService.confirmOperation(rawStringDto));
+    }
+
+    @Test
     public void failureConfirmOperationOnDuplicateRequestByOperationId() {
 //        Arrange
         UUID operationId = UUID.randomUUID();

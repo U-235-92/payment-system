@@ -11,7 +11,7 @@ plugins {
 group = "aq.payment-system"
 version = "1.0.0-dev"
 
-extra["springCloudVersion"] = "2025.1.0"
+extra["springCloudVersion"] = "2025.1.2"
 
 val artifact = "individuals-api-service"
 

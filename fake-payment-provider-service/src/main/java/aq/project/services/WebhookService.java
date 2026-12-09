@@ -4,6 +4,7 @@ import aq.project.dto.Status;
 import aq.project.dto.UpdateStatusOperationRequestDto;
 import aq.project.entities.Webhook;
 import aq.project.repositories.WebhookRepository;
+import aq.project.util.ResponseEntityHandler;
 import aq.project.utils.resilence.Fallback;
 import aq.project.utils.security.SecurityUtil;
 import aq.project.utils.telemetry.TraceContext;
@@ -13,10 +14,10 @@ import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.OffsetDateTime;
 import java.util.UUID;
@@ -40,6 +41,8 @@ public class WebhookService {
 
     private final Fallback fallback;
 
+    private final ObjectMapper objectMapper;
+
     @Retry(
             name = "update-operation-status-retry",
             fallbackMethod = "updateOperationStatusRetryFallback"
@@ -58,17 +61,15 @@ public class WebhookService {
 
         log.debug(">>>>> Attempt to send request [webhook event] to [webhook-service]");
 
-        ResponseEntity<Void> responseEntity = webhookApiClient
-                .confirmOperationWebhook(accessTokeHash, accessTokenHashAlg, updateStatusOperationRequestDto, traceId);
+        String rawRequestJson = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
 
-        HttpStatusCode httpStatusCode = responseEntity.getStatusCode();
+        ResponseEntity<Void> responseEntity = webhookApiClient
+                .confirmOperationWebhook(accessTokeHash, accessTokenHashAlg, rawRequestJson, traceId);
 
         log.debug(">>>>> Received response on send request [webhook event] to [webhook-service] " +
-                        "with status code: [{}]", httpStatusCode);
+                "with status code: [{}]", responseEntity.getStatusCode());
 
-//        If was received 4xx/5xx status code response then error handler will handle that case.
-//        See ClientConfiguration for details.
-        if(httpStatusCode.is2xxSuccessful()) {
+        ResponseEntityHandler.handleResponseWithNoBody(responseEntity, body -> {
 //            Save outbox entity to the final update of transaction/payout status.
 //            See WebhookScheduler.updateOperationStatus(...) for details.
             Webhook webhook = Webhook.builder()
@@ -81,7 +82,7 @@ public class WebhookService {
                     .build();
 
             webhookRepository.save(webhook);
-        }
+        });
     }
 
     private void updateOperationStatusRetryFallback(

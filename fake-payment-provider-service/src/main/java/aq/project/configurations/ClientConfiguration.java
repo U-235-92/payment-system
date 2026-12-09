@@ -1,6 +1,5 @@
 package aq.project.configurations;
 
-import aq.project.utils.client.ClientErrorHandler;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -26,7 +25,6 @@ public class ClientConfiguration {
                 switch(group.name()) {
                     case "webhook-service" -> clientBuilder
                             .baseUrl(webhookServiceBaseUri)
-                            .defaultStatusHandler(ClientErrorHandler::isErrorResponse, ClientErrorHandler::onClientErrorResponse)
                             .build();
                 }
             });

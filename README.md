@@ -21,7 +21,28 @@ ___
 * [Использование ИИ](#ai_using)
 ___
 ## Используемые технологии <a id="cyberchrome"></a>
-Раздел в процессе разработки
+|Технология|Название|
+|------|----------|
+|Язык|Java 27|
+|Каркас|Spring Boot 4.1.2|
+|HTTP-контракт|OpenAPI 3.1.0|
+|Базы данных|PostgreSQL<br> H2|
+|Миграции|Flyway|
+|Шардирование|Shardingsphere|
+|ORM|Hibernate|
+|Метрики|Spring Boot Actuator<br> Prometheus|
+|Трассировки|OpenTelemetry<br> Zipkin|
+|Логи|Logstash Logback<br> Loki|
+|Визуализация|Grafana|
+|Тесты|JUnit<br> Mockito<br> Wiremock<br> Testcontainers|
+|Хранение артефактов|Nexus|
+|Сборка|Gradle |
+|Запуск|Docker|
+|Учетные записи и токены доступа|Keycloak|
+|Диаграммы|UML<br> C4|
+|События|Kafka|
+|Формат ошибок|RFC 9457 (Problem Details)|
+|Вызовы между сервисами|HTTP Service Clients поверх RestClient|
 ___
 ## Архитектура <a id="architecture"></a>
 Раздел в процессе разработки

@@ -1,0 +1,21 @@
+@startuml
+
+actor individuals_api
+participant person_service
+database person_service_db
+
+individuals_api -> person_service : POST /api/v1/person/create-person
+
+person_service -> person_service_db : attempt to save a new user
+
+alt OK successful
+    person_service_db --> person_service : UUID of created person
+
+    person_service --> individuals_api : UUID of created person
+
+else FAILURE
+    person_service --> individuals_api : notify about occurred error
+
+end
+
+@enduml

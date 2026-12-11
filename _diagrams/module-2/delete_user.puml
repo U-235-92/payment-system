@@ -1,0 +1,19 @@
+@startuml
+
+actor individuals_api
+participant person_service
+database person_service_db
+
+individuals_api -> person_service : DELETE /api/v1/person/delete-person/{id}
+
+person_service -> person_service_db : attempt to delete user by its UUID
+
+alt OK successful
+    person_service --> individuals_api : OK user removed successfully
+
+else FAILURE
+    person_service --> individuals_api : notify about occurred error
+
+end
+
+@enduml

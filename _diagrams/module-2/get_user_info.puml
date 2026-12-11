@@ -1,0 +1,19 @@
+@startuml
+
+actor individuals_api
+participant person_service
+database person_service_db
+
+individuals_api -> person_service : GET /api/v1/person/get-person-info/{id}
+
+person_service -> person_service_db : attempt to get user info by its UUID
+
+alt OK successful
+    person_service --> individuals_api : person info response
+
+else FAILURE
+    person_service --> individuals_api : notify about occurred error
+
+end
+
+@enduml

@@ -5,51 +5,57 @@ participant webhook_service
 database webhook_service_db
 queue kafka
 
-alt POST webhook-события
+== process of http request ==
 
-    fake_payment_provider_service -> webhook_service : POST /api/v1/webhooks/payment-provider
-	webhook_service -> webhook_service : Валидация полученного dto [operation-request] по токену доверенного источника;
-	
-	alt токен валиден
-	
-		webhook_service -> webhook_service : Проверка уведомления;
-	
-		alt уведомление известное
-			
-			alt @Transaction
-			
-				webhook_service -> webhook_service_db : Сохранить сущность [payment_provider_callback] в таблицу payment_provider_callbacks, как необработанную;
-			end
-				
-			alt @Transaction
-			
-				webhook_service -> webhook_service : Преобразование сохраненной сущности [payment_provider_callback] в kafka-сообщение топика payment.status.updated;
-				webhook_service -> kafka : Публикация kafka-сообщения в топик payment.status.updated;
-				
-				alt публикация успешна
-					
-					webhook_service -> webhook_service_db : Отметить сохраненную сущность [webhook-transaction], как обработанную;
-				
-				else публикация неуспешна
-					
-					webhook_service -> webhook_service : Не отмечать сохраненную сущность [webhook-transaction], как обработанную;
-				end
-					
-			end
-			
-		else уведомление неизвестное
-		
-			alt @Transaction
-			
-				webhook_service -> webhook_service_db : Сохранить сущность [unknown_callback] в таблицу unknown_callbacks, как необработанную;
-				webhook_service --> fake_payment_provider_service: Ответ 400 Bad Request;
-			end
-		end
-		
-	else токен не валиден
-	
-		webhook_service --> fake_payment_provider_service : Ответ 401 Unauthorized;
-	end
+note right fake_payment_provider_service
+    operation types: [transaction, payout]
+end note
+
+fake_payment_provider_service -> webhook_service : POST /api/v1/webhooks/payment-provider
+
+webhook_service -> webhook_service : validation of received operation request by its access token
+
+alt OK token validation
+    webhook_service -> webhook_service : check up operation request
+
+    alt known operation
+        webhook_service -> webhook_service : check operation type
+
+        alt invalid operation type
+            webhook_service --> fake_payment_provider_service : 400 bad request, invalid type of operation
+        end
+
+        webhook_service -> webhook_service : check request is idempotent and wasn't handled
+
+        alt not idempotent request
+            webhook_service --> fake_payment_provider_service : 409 conflict, operation isn't idempotent
+        end
+
+        webhook_service -> webhook_service_db : attempt to save known payment provider callback event as unprocessed
+
+        webhook_service --> fake_payment_provider_service : 200 ok, operation was confirmed
+
+    else unknown operation
+        webhook_service -> webhook_service_db : attempt to save unknown payment provider callback event
+
+        webhook_service --> fake_payment_provider_service : 400 bad request, unknown operation
+    end
+
+else FAILURE token validation
+    webhook_service --> fake_payment_provider_service : 401 unauthorized, access denied
+end
+
+== async process of request ==
+
+webhook_service -> webhook_service_db : select unprocessed known payment provider callback event
+
+webhook_service -> kafka : publish webhook event into payment.status.updated
+
+alt OK publish
+    webhook_service -> webhook_service : mark as processed selected known payment provider callback event
+
+else FAILURE publish
+    webhook_service -> webhook_service : log occurred error
 end
 
 @enduml

@@ -1,0 +1,19 @@
+@startuml
+
+actor individuals_api
+participant transaction_service
+participant transaction_service_db
+
+individuals_api -> transaction_service : GET /api/v1/transactions
+
+alt OK
+    transaction_service -> transaction_service_db : select transactions by specified filters
+
+	transaction_service --> individuals_api : list of transactions by specified filters
+
+else FAILURE
+
+    transaction_service --> individuals_api : notify about occurred error
+end
+
+@enduml

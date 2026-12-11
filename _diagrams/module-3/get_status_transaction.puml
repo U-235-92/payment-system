@@ -1,0 +1,19 @@
+@startuml
+
+actor individuals_api
+participant transaction_service
+participant transaction_service_db
+
+individuals_api -> transaction_service : GET /api/v1/transaction/{id}/status
+
+alt OK
+    transaction_service -> transaction_service_db : select transaction status by its UUID
+
+	transaction_service --> individuals_api : transaction status response
+
+else FAILURE
+
+    transaction_service --> individuals_api : notify about occurred error
+end
+
+@enduml

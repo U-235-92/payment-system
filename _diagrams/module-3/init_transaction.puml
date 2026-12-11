@@ -1,0 +1,36 @@
+@startuml
+
+actor individuals_api
+
+participant transaction_service
+database transaction_service_cache
+participant wallets_service
+
+note right individuals_api
+    transaction type: [ deposit, withdrawal, transfer ]
+end note
+
+individuals_api -> transaction_service : POST /api/v1/transaction/{type}/init
+
+alt OK
+    note right transaction_service
+        request for get wallet info
+        before begin to initialization
+    end note
+
+    transaction_service -> wallets_service : GET /api/v1/wallet/info/{id}
+
+    wallets_service --> transaction_service : return wallet info by its UUID
+
+    transaction_service -> transaction_service : check up wallet conditions, evaluate transaction conditions, reserve amount for wallet
+
+    transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+
+    transaction_service --> individuals_api : return init transaction response
+
+else FAILURE
+    transaction_service --> individuals_api : notify about occurred error
+
+end
+
+@enduml

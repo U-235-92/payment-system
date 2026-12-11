@@ -2,15 +2,22 @@
 
 actor user
 participant individuals_api
+participant person_service
 
 user -> individuals_api : GET /api/v1/person/get-person-info
 
-alt OK user was authorized
+alt OK
     individuals_api -> individuals_api : get user info using access JWT
+
+    individuals_api -> person_service : GET /api/v1/person/get-person-info/{id}
+
+    person_service --> individuals_api : return data of user
+
+    individuals_api -> individuals_api : complement user info by data received from person_service
 
     individuals_api --> user : user info response
 
-else FAILURE user wasn't authorized
+else FAILURE
     individuals_api --> user : notify an user about occurred error
 
 end

@@ -1,0 +1,18 @@
+@startuml
+
+actor user
+participant individuals_api
+
+user -> individuals_api : GET /api/v1/person/get-person-info
+
+alt OK user was authorized
+    individuals_api -> individuals_api : get user info using access JWT
+
+    individuals_api --> user : user info response
+
+else FAILURE user wasn't authorized
+    individuals_api --> user : notify an user about occurred error
+
+end
+
+@enduml

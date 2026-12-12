@@ -14,7 +14,6 @@ individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connec
 keycloak --> individuals_api : return access JWT
 
 alt OK access JWT was received
-
     individuals_api -> person_service : POST /api/v1/person/create-person
 
     person_service -> person_service_db : attempt to create a new user

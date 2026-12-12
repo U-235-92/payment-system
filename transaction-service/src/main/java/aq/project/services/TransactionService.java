@@ -1,0 +1,349 @@
+package aq.project.services;
+
+import aq.project.dto.*;
+import aq.project.entities.InitTransaction;
+import aq.project.entities.Transaction;
+import aq.project.exceptions.EntityNotFoundException;
+import aq.project.exceptions.InsufficientAmountException;
+import aq.project.exceptions.UnexpectedPaymentTypeException;
+import aq.project.mappers.TransactionMapper;
+import aq.project.repositories.InitTransactionRepository;
+import aq.project.repositories.TransactionRepository;
+import aq.project.util.SpecificationFactory;
+import aq.project.utils.resilence.Fallback;
+import aq.project.utils.telemetry.TraceContext;
+import aq.project.utils.telemetry.TraceFactory;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
+import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class TransactionService {
+
+    private final TransactionMapper transactionMapper = TransactionMapper.INSTANCE;
+
+    private final InitTransactionRepository initTransactionRepository;
+
+    private final TransactionRepository transactionRepository;
+
+    private final _DepositTransactionService depositTransactionService;
+
+    private final _WithdrawalTransactionService withdrawalTransactionService;
+
+    private final _TransferTransactionService transferTransactionService;
+
+    private final FeeService feeService;
+
+    private final TraceContext traceContext;
+
+    private final Fallback fallback;
+
+    @RateLimiter(
+            name = "init-transaction-rate-limiter",
+            fallbackMethod = "initTransactionRateLimiterFallback"
+    )
+    public InitTransactionResponseDto initTransaction(
+            InitTransactionRequestDto initTransactionRequestDto
+    ) {
+        PaymentType paymentType = initTransactionRequestDto.getPaymentType();
+
+        switch (paymentType) {
+            case DEPOSIT -> {
+                return depositTransactionService.initTransaction(initTransactionRequestDto);
+            }
+
+            case WITHDRAWAL -> {
+                return withdrawalTransactionService.initTransaction(initTransactionRequestDto);
+            }
+
+            case TRANSFER -> {
+                return transferTransactionService.initTransaction(initTransactionRequestDto);
+            }
+
+            default -> {
+                throw new UnexpectedPaymentTypeException("Unexpected payment type: " + paymentType);
+            }
+        }
+    }
+
+    private InitTransactionResponseDto initTransactionRateLimiterFallback(
+            InitTransactionRequestDto initTransactionRequestDto,
+            RequestNotPermitted exception
+    ) {
+        String action = "init-transaction";
+
+        UUID walletId = initTransactionRequestDto.getWalletId();
+
+        String exceptionClass =  exception.getClass().getSimpleName();
+        String exceptionMessage = exception.getMessage();
+
+        String message = String.format(
+                "%s occurred during init [%s] transaction for wallet with id: [%s]. Exception message: %s",
+                exceptionClass, initTransactionRequestDto.getPaymentType(), walletId, exceptionMessage);
+
+        fallback.handleRateLimiterFallback(action, message, exception);
+
+        return null;
+    }
+
+    @RateLimiter(
+            name = "confirm-transaction-rate-limiter",
+            fallbackMethod = "confirmTransactionRateLimiterFallback"
+    )
+    @Transactional
+    public UUID confirmTransaction(
+            ConfirmTransactionRequestDto confirmTransactionRequestDto
+    ) {
+        UUID operationId = confirmTransactionRequestDto.getOperationId();
+
+        BigDecimal transactionAmount = confirmTransactionRequestDto.getAmount();
+        BigDecimal walletConversionRate = confirmTransactionRequestDto.getWalletConversionRate();
+        BigDecimal walletConvertedAmount = transactionAmount.multiply(walletConversionRate);
+        BigDecimal walletFee = feeService.evaluateFeeForAmount(walletConvertedAmount);
+        BigDecimal walletTotalAmount = walletFee.add(walletConvertedAmount);
+
+        InitTransaction initTransaction = initTransactionRepository.get(operationId)
+                .orElseThrow(() -> new EntityNotFoundException(String.format(
+                        "Not found init transaction operation with id: [%s]", operationId)));
+
+//        Check if reserved amount >= current [converted + fee] amount of confirm request
+        if(initTransaction.getAmount().compareTo(walletTotalAmount) < 0)
+            throw new InsufficientAmountException(
+                    String.format("Insufficient amount for [%s] transaction with wallet id: [%s]",
+                            confirmTransactionRequestDto.getPaymentType(), confirmTransactionRequestDto.getWalletId()));
+
+        Transaction newTransaction = transactionMapper.toTransaction(confirmTransactionRequestDto);
+
+        newTransaction.setId(UUID.randomUUID());
+        newTransaction.setOperationId(operationId);
+        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+        newTransaction.setDescription(null);
+        newTransaction.setWalletAmount(walletTotalAmount);
+
+//        The next step of handle transaction will be on scheduler side.
+//        See TransactionScheduler.schedulePendingTransaction() for details.
+        return transactionRepository.save(newTransaction).getId();
+    }
+
+    private UUID confirmTransactionRateLimiterFallback(
+            ConfirmTransactionRequestDto confirmTransactionRequestDto,
+            RequestNotPermitted exception
+    ) {
+        String action = "confirm-transaction";
+
+        UUID walletId = confirmTransactionRequestDto.getWalletId();
+
+        String exceptionClass =  exception.getClass().getSimpleName();
+        String exceptionMessage = exception.getMessage();
+
+        String message = String.format(
+                "%s occurred during confirm [%s] transaction for wallet with id: [%s]. Exception message: %s",
+                exceptionClass, confirmTransactionRequestDto.getPaymentType(), walletId, exceptionMessage);
+
+        fallback.handleRateLimiterFallback(action, message, exception);
+
+        return null;
+    }
+
+    public void confirmTransaction(
+            UUID transactionId
+    ) {
+        Transaction transaction = getTransaction(transactionId);
+
+        PaymentType paymentType = transaction.getPaymentType();
+
+        switch (paymentType) {
+            case DEPOSIT -> depositTransactionService.confirmTransaction(transaction);
+
+            case WITHDRAWAL -> withdrawalTransactionService.confirmTransaction(transaction);
+        }
+
+        initTransactionRepository.remove(transaction.getOperationId());
+    }
+
+    @RateLimiter(
+            name = "get-transaction-status-rate-limiter",
+            fallbackMethod = "getTransactionStatusRateLimiterFallback"
+    )
+    public TransactionStatus getTransactionStatus(
+            UUID transactionId
+    ) {
+        return transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format("Transaction with id: [%s] not found", transactionId)))
+                .getTransactionStatus();
+    }
+
+    private TransactionStatus getTransactionStatusRateLimiterFallback(
+            UUID transactionId,
+            RequestNotPermitted exception
+    ) {
+        String action = "get-transaction-status";
+
+        String exceptionClass =  exception.getClass().getSimpleName();
+        String exceptionMessage = exception.getMessage();
+
+        String message = String.format(
+                "%s occurred during getting transaction status for transaction with id: [%s]. Exception message: %s",
+                exceptionClass, transactionId, exceptionMessage);
+
+        fallback.handleRateLimiterFallback(action, message, exception);
+
+        return null;
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void completeTransaction(
+            Transaction transaction
+    ) {
+        transaction.completeTransaction();
+
+        transactionRepository.save(transaction);
+    }
+
+    @RateLimiter(
+            name = "fail-transaction-rate-limiter",
+            fallbackMethod = "failTransactionRateLimiterFallback"
+    )
+    @Transactional
+    public void failTransaction(
+            UUID transactionId
+    ) {
+        log.debug(">>>>> Attempt to [fail] transaction with id: [{}]", transactionId);
+
+        Transaction transaction = getTransaction(transactionId);
+
+        if(!transaction.isProcessing()) {
+            String traceId = traceContext.getTraceId();
+
+            PaymentType paymentType = transaction.getPaymentType();
+
+            TransactionStatus transactionStatus = transaction.getTransactionStatus();
+
+            log.warn("[{}]: Incorrect attempt to fail [{}] transaction with id: [{}] in: [{}] status",
+                    traceId, paymentType, transactionId, transactionStatus);
+
+            String description = String.format(
+                    "Incorrect attempt to fail [%s] transaction with id: [%s] in: [%s] status",
+                    paymentType, transactionId, transactionStatus);
+
+            transaction.setDescription(description);
+
+            return;
+        }
+
+        PaymentType paymentType = transaction.getPaymentType();
+
+        String traceId = traceContext.getTraceId() == null ? TraceFactory.genTraceId() : traceContext.getTraceId();
+
+        switch (paymentType) {
+            case DEPOSIT, WITHDRAWAL -> {
+                transaction.failTransaction();
+
+                initTransactionRepository.remove(transaction.getOperationId());
+
+                log.debug(">>>>> Success handle of request to [fail] transaction with id: [{}]", transactionId);
+            }
+
+            default -> {
+                log.warn("[{}]: Received unexpected transaction payment type: [{}] for transaction with id: [{}]",
+                        traceId, paymentType, transactionId);
+            }
+        }
+    }
+
+    private void failTransactionRateLimiterFallback(
+            UUID transactionId,
+            RequestNotPermitted exception
+    ) {
+        String action = "fail-transaction";
+
+        String exceptionClass =  exception.getClass().getSimpleName();
+        String exceptionMessage = exception.getMessage();
+
+        String message = String.format(
+                "%s occurred during fail transaction with id: [%s]. Exception message: %s",
+                exceptionClass, transactionId, exceptionMessage);
+
+        fallback.handleRateLimiterFallback(action, message, exception);
+    }
+
+    private Transaction getTransaction(
+            UUID transactionId
+    ) {
+        return transactionRepository.findByIdWithLock(transactionId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        String.format("Transaction with id: [%s] not found", transactionId)));
+    }
+
+    @RateLimiter(
+            name = "get-transactions-rate-limiter",
+            fallbackMethod = "getTransactionsRateLimiterFallback"
+    )
+    public List<TransactionInfoResponseDto> getTransactions(
+            UUID userId,
+            UUID walletId,
+            PaymentType type,
+            TransactionStatus status,
+            OffsetDateTime dateFrom,
+            OffsetDateTime dateTo,
+            Integer page,
+            Integer size
+    ) {
+        final int defaultPage = page == null ? 0 : page;
+        final int defaultSize = size == null ? 20 : size;
+
+        PageRequest pageRequest = PageRequest.of(defaultPage, defaultSize);
+
+        Specification<Transaction> spec = Specification
+                .where(SpecificationFactory.getSpecFor("userId", userId))
+                .and(SpecificationFactory.getSpecFor("walletId", walletId))
+                .and(SpecificationFactory.getSpecFor("paymentType", type))
+                .and(SpecificationFactory.getSpecFor("transactionStatus", status))
+                .and(SpecificationFactory.getSpecGreaterOrEqualFor("createdAt", dateFrom))
+                .and(SpecificationFactory.getSpecLessOrEqualFor("createdAt", dateTo));
+
+        return transactionRepository.findAll(spec, pageRequest)
+                .stream()
+                .map(transactionMapper::toTransactionInfoResponseDto)
+                .toList();
+    }
+
+    private List<TransactionInfoResponseDto> getTransactionsRateLimiterFallback(
+            UUID userId,
+            UUID walletId,
+            PaymentType type,
+            TransactionStatus status,
+            OffsetDateTime dateFrom,
+            OffsetDateTime dateTo,
+            Integer page,
+            Integer size,
+            RequestNotPermitted exception
+    ) {
+        String action = "get-transactions";
+
+        String exceptionClass =  exception.getClass().getSimpleName();
+        String exceptionMessage = exception.getMessage();
+
+        String message = String.format(
+                "%s occurred during getting list of transaction info. Exception message: %s",
+                exceptionClass, exceptionMessage);
+
+        fallback.handleRateLimiterFallback(action, message, exception);
+
+        return null;
+    }
+}

@@ -1,0 +1,35 @@
+@startuml
+
+actor payment_provider_service
+participant webhook_service
+participant webhook_service_http_filter
+
+payment_provider_service -> webhook_service : POST /api/v1/webhooks/payment-provider
+
+webhook_service_http_filter -> webhook_service_http_filter : check up request path
+
+alt FAILURE path invalid
+    webhook_service --> payment_provider_service : 400 bad request, requested path invalid
+end
+
+webhook_service_http_filter -> webhook_service_http_filter : check up request required headers
+
+alt FAILURE headers not found
+    webhook_service --> payment_provider_service : 400 bad request, required headers weren't found
+end
+
+webhook_service_http_filter -> webhook_service_http_filter : check up access token hash algorithm
+
+alt FAILURE invalid hash algorithm
+    webhook_service --> payment_provider_service : 400 bad request, invalid hash algorithm
+end
+
+webhook_service_http_filter -> webhook_service_http_filter : extract access token hash and compare with service access token hash
+
+alt OK tokens are equals
+    webhook_service_http_filter -> webhook_service : pass handle of request to service
+else FAILURE tokens aren't equals
+    webhook_service --> payment_provider_service : 401 unauthorized, access denied
+end
+
+@enduml

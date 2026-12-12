@@ -1,0 +1,38 @@
+@startuml
+
+actor user
+participant individuals_api
+participant keycloak
+participant transaction_service
+participant transaction_service_db
+
+user -> individuals_api : GET /api/v1/transaction/{id}/status
+
+note right individuals_api
+    request to get service access token
+end note
+
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
+    individuals_api -> transaction_service : GET /api/v1/transaction/{id}/status
+
+    transaction_service -> transaction_service_db : select transaction status by its UUID
+
+	transaction_service --> individuals_api : transaction status response
+
+	alt OK transaction status was received
+	    transaction_service --> individuals_api : transaction status response
+
+	    individuals_api --> user : transaction status response
+
+    else FAILURE transaction status wasn't received
+        individuals_api --> user : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
+end
+
+@enduml

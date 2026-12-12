@@ -1,0 +1,33 @@
+@startuml
+
+actor individuals_api
+participant keycloak
+participant person_service
+database person_service_db
+
+note right individuals_api
+    request to get service access token
+end note
+
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
+    individuals_api -> person_service : POST /api/v1/person/create-person
+
+    person_service -> person_service_db : attempt to create a new user
+
+    person_service_db --> person_service : UUID of created user
+
+    alt OK user was created
+        person_service --> individuals_api : UUID of created user
+
+    else FAILURE user wasn't created
+        person_service --> individuals_api : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
+end
+
+@enduml

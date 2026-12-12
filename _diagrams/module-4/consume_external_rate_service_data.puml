@@ -1,0 +1,35 @@
+@startuml
+
+actor currency_rate_service
+database currency_rate_service_db
+participant external_rate_service
+
+== async on currency_rate_service start ==
+
+note over external_rate_service
+    external_rate_service interacts with Frankfurter API
+    see https://frankfurter.dev/ru/ for details
+end note
+
+loop while service work == true
+    currency_rate_service -> external_rate_service : scheduled fetch data about currencies, conversion rates and rate providers
+
+    external_rate_service --> currency_rate_service : return requested data
+
+    alt OK data was received
+        currency_rate_service -> currency_rate_service : mapping of received data on service known entities
+
+        currency_rate_service -> currency_rate_service_db : attempt to persist mapped data
+
+        alt OK data was persisted
+            currency_rate_service -> currency_rate_service : log operation result
+
+        else FAILURE error occurred while data persist
+            currency_rate_service -> currency_rate_service : log occurred error
+        end
+    else FAILURE data wasn't received
+        currency_rate_service -> currency_rate_service : log occurred error
+    end
+end
+
+@enduml

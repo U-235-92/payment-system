@@ -21,7 +21,7 @@ alt OK access JWT was received
 
     keycloak -> keycloak_db : save new user
 
-    keycloak --> individuals_api : user created
+    keycloak --> individuals_api : return create user operation status
 
     alt OK user was created on keycloak
         individuals_api -> person_service : POST /api/v1/person/create-person
@@ -29,7 +29,6 @@ alt OK access JWT was received
         person_service --> individuals_api : return UUID of created user
 
         alt OK user was created on person_service
-
             note right individuals_api
                 login user by their login and password
                 which was received from create user request
@@ -42,7 +41,9 @@ alt OK access JWT was received
             individuals_api --> user : token response [access JWT + refresh JWT]
 
         else FAILURE user wasn't created on person_service
-            individuals_api -> keycloak : compensate of created user
+            individuals_api -> keycloak : DELETE /admin/realms/payment-system/users/{id}
+
+            keycloak --> individuals_api : return delete user operation status
 
             individuals_api --> user : notify about occurred error
         end

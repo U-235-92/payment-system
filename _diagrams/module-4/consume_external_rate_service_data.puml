@@ -6,8 +6,8 @@ participant external_rate_service
 
 == async on currency_rate_service start ==
 
-note over external_rate_service
-    external_rate_service interacts with Frankfurter API
+note over currency_rate_service
+    currency_rate_service interacts with Frankfurter API
     see https://frankfurter.dev/ru/ for details
 end note
 

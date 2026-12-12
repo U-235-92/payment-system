@@ -40,25 +40,23 @@ alt OK access JWT was received
         alt OK conversion rate was received
             individuals_api -> transaction_service : POST /api/v1/transaction/confirm
 
-            transaction_service --> individuals_api : return UUID of confirmed transaction
+            transaction_service -> transaction_service_cache : select reserved init transaction operation by its UUID
+
+            transaction_service -> transaction_service : check up transaction conditions
+
+            transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+
+            transaction_service -> transaction_service_db : attempt to save a new PENDING transaction
+
+            transaction_service --> individuals_api : return confirmed transaction UUID
 
             alt OK transaction was confirmed
-                transaction_service -> transaction_service_cache : select reserved init transaction operation by its UUID
-
-                transaction_service -> transaction_service : check up transaction conditions
-
-                transaction_service -> transaction_service_cache : store init transaction by its operation UUID
-
-                transaction_service -> transaction_service_db : attempt to save a new PENDING transaction
-
-                transaction_service --> individuals_api : return created transaction UUID
-
                 individuals_api -> payment_service : POST /api/v1/payment/create-payment
 
                 payment_service --> individuals_api : return payment response
 
                 alt OK payment was confirmed
-                    individuals_api --> user : return created transaction UUID
+                    individuals_api --> user : return confirmed transaction UUID
 
                 else FAILURE payment wasn't confirmed
                     individuals_api -> transaction_service : POST /api/v1/transaction/{id}/fail

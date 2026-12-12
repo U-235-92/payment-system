@@ -3,26 +3,32 @@
 actor user
 participant individuals_api
 participant keycloak
-participant person_service
 database keycloak_db
+participant person_service
 
 user -> individuals_api : POST /api/v1/person/create-person
 
-individuals_api -> keycloak : request to get service access token
+note right individuals_api
+    request to get service access token
+end note
 
-alt OK create a new user
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
     individuals_api -> keycloak : POST /admin/realms/payment-system/users
 
     keycloak -> keycloak_db : save new user
 
     keycloak --> individuals_api : user created
 
-    individuals_api -> person_service : POST /api/v1/person/create-person
+    alt OK user was created on keycloak
+        individuals_api -> person_service : POST /api/v1/person/create-person
 
-    alt OK
-        person_service -> individuals_api : return UUID of created user
+        person_service --> individuals_api : return UUID of created user
 
-        alt login user
+        alt OK user was created on person_service
 
             note right individuals_api
                 login user by their login and password
@@ -34,17 +40,17 @@ alt OK create a new user
             keycloak --> individuals_api : token response [access JWT + refresh JWT]
 
             individuals_api --> user : token response [access JWT + refresh JWT]
+
+        else FAILURE user wasn't created on person_service
+            individuals_api -> keycloak : compensate of created user
+
+            individuals_api --> user : notify about occurred error
         end
-
-    else FAILURE
-        individuals_api -> keycloak : compensate of created user
-
-        individuals_api --> user : notify an user about occurred error
+    else FAILURE user wasn't created on keycloak
+        individuals_api --> user : notify about occurred error
     end
-
-else FAILURE
-
-    individuals_api --> user : notify an user about occurred error
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
 end
 
 @enduml

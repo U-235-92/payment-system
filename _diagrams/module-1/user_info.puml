@@ -2,24 +2,41 @@
 
 actor user
 participant individuals_api
+participant keycloak
 participant person_service
 
 user -> individuals_api : GET /api/v1/person/get-person-info
 
-alt OK
+alt OK request was authorized
     individuals_api -> individuals_api : get user info using access JWT
 
-    individuals_api -> person_service : GET /api/v1/person/get-person-info/{id}
+    note right individuals_api
+        request to get service access token
+    end note
 
-    person_service --> individuals_api : return data of user
+    individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
 
-    individuals_api -> individuals_api : complement user info by data received from person_service
+    keycloak --> individuals_api : return access JWT
 
-    individuals_api --> user : user info response
+    alt OK access JWT was received
+        individuals_api -> person_service : GET /api/v1/person/get-person-info/{id}
 
-else FAILURE
+        person_service --> individuals_api : return data of user
+
+        alt OK data of user was received
+            individuals_api -> individuals_api : complement user info by data received from person_service
+
+            individuals_api --> user : user info response
+
+        else FAILURE data of user wasn't received
+            individuals_api --> user : notify an user about occurred error
+        end
+    else FAILURE access JWT wasn't received
+        individuals_api --> user : notify about occurred error
+    end
+
+else FAILURE request wasn't authorized
     individuals_api --> user : notify an user about occurred error
-
 end
 
 @enduml

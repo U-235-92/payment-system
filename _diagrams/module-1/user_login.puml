@@ -19,7 +19,6 @@ alt OK login user
 
 else FAILURE
     individuals_api --> user : notify an user about occurred error
-
 end
 
 @enduml

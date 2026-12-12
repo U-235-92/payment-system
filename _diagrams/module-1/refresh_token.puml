@@ -15,7 +15,6 @@ alt OK received valid refresh token
 
 else FAILURE
     individuals_api --> user : notify an user about occurred error
-
 end
 
 @enduml

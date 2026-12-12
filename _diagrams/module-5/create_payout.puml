@@ -1,0 +1,89 @@
+@startuml
+
+actor merchant_service
+participant fake_payment_provider_service
+database fake_payment_provider_service_db
+participant webhook_service
+
+== process HTTP request ==
+
+merchant_service -> fake_payment_provider_service : POST /api/v1/payouts/create
+
+fake_payment_provider_service -> fake_payment_provider_service : check up authorized request
+
+alt OK request is authorized
+    fake_payment_provider_service -> fake_payment_provider_service : extract merchant id from request and check equals with current authorized merchant id
+
+    alt OK request and current authorized merchant ids are equals
+        fake_payment_provider_service -> fake_payment_provider_service : check idempotent request for external transaction UUID
+
+        alt OK request is idempotent
+            fake_payment_provider_service -> fake_payment_provider_service_db : Attempt to persist a new PENDING payout
+
+            fake_payment_provider_service --> merchant_service : return created payout info response
+
+        else FAILURE request isn't idempotent
+            fake_payment_provider_service --> merchant_service : return existed payout info response
+        end
+    else FAILURE request and current authorized merchant ids aren't equals
+        fake_payment_provider_service --> merchant_service : 403 Forbidden, operation is prohibited
+    end
+else FAILURE request is unauthorized
+    fake_payment_provider_service --> merchant_service : 401 Unauthorized, access denied
+end
+
+== async process payout step #1 ==
+
+loop
+    group OK process with no errors
+        fake_payment_provider_service -> fake_payment_provider_service_db : select PENDING payout and mark as PROCESSING
+
+    else FAILURE process with errors
+        fake_payment_provider_service -> fake_payment_provider_service : log occurred error
+    end
+end
+
+== async process payout step #2 ==
+
+loop
+    group OK process with no errors
+        fake_payment_provider_service -> fake_payment_provider_service_db : select PROCESSING payout
+
+        fake_payment_provider_service -> webhook_service : POST /api/v1/webhooks/payment-provider
+
+        webhook_service --> fake_payment_provider_service : return operation response
+
+        alt OK received success response
+            fake_payment_provider_service -> fake_payment_provider_service_db : Attempt to persist a new unprocessed webhook for payout by its UUID
+
+        else FAILURE received error response
+            fake_payment_provider_service -> fake_payment_provider_service : log occurred error
+        end
+    else FAILURE process with errors
+        fake_payment_provider_service -> fake_payment_provider_service : log occurred error
+    end
+end
+
+
+== async process payout step #3 ==
+
+loop
+    group OK process with no errors
+        fake_payment_provider_service -> fake_payment_provider_service_db : select unprocessed webhook
+
+        fake_payment_provider_service_db --> fake_payment_provider_service : return unprocessed webhook
+
+        fake_payment_provider_service -> fake_payment_provider_service_db : select PROCESSING payout by its UUID extracted from unprocessed webhook
+
+        fake_payment_provider_service_db --> fake_payment_provider_service : return PROCESSING payout
+
+        fake_payment_provider_service -> fake_payment_provider_service_db : mark PROCESSING payout as SUCCESS
+
+        fake_payment_provider_service -> fake_payment_provider_service_db : mark unprocessed webhook as processed
+
+    else FAILURE process with errors
+        fake_payment_provider_service -> fake_payment_provider_service : log occurred error
+    end
+end
+
+@enduml

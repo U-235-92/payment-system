@@ -10,6 +10,8 @@ ___
 ## Оглавление <a id="tableofcontent"></a>
 * [Используемые технологии](#cyberchrome)
 * [Архитектура](#architecture)
+  *  [UML-диаграммы](#uml)
+  *  [C4-диаграммы](#c4boom)
 * [Состав сервисов](#services)
 * [API](#api)
 * [Конфигурация](#configuration)
@@ -23,7 +25,9 @@ ___
 * [Использование ИИ](#aiusing)
 ___
 ## Используемые технологии <a id="cyberchrome"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 |Технология|Название|
 |------|----------|
 |Язык|Java 27|
@@ -48,11 +52,25 @@ ___
 |Вызовы между сервисами|HTTP Service Clients поверх RestClient|
 ___
 ## Архитектура <a id="architecture"></a>
-[Оглавление](#tableofcontent)<br>
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
+### UML-диаграммы <a id="uml"></a>
+[UML-диаграммы к модулю №1](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-1)<br>
+[UML-диаграммы к модулю №2](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-2)<br>
+[UML-диаграммы к модулю №3](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-3)<br>
+[UML-диаграммы к модулю №4](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-4)<br>
+[UML-диаграммы к модулю №5](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-5)<br>
+[UML-диаграммы к модулю №6](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-6)<br>
+[UML-диаграммы к модулю №7](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-7)<br>
+
+### C4-диаграммы <a id="c4boom"></a>
 Раздел в процессе разработки
 ___
 ## Состав сервисов <a id="services"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 |Сервис|Порт|Краткое описание|
 |------|----|----------------|
 |keycloak|8080|Хранение учетных записей и паролей, выдача токенов доступа и токенов обновления|
@@ -73,7 +91,9 @@ ___
 |notification-service|8089|Отправка уведомлений пользователям, а также писем о регистрации|
 ___
 ## API <a id="api"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 ### currency-rate-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -148,11 +168,15 @@ ___
 |/api/v1/webhooks/payment-provider|POST|Хэш-код токена доступа, алгоритм хэширования, строка JSON представляющая запрос на операцию (выплата, пополнение)|Ответ со статусом 200 ОК в случае успешной обработки запроса|Прием запроса на обработку операции пополнения или выплаты|
 ___
 ## Конфигурация <a id="configuration"></a>
-[Оглавление](#tableofcontent)<br>
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 Раздел в процессе разработки
 ___
 ## Сборка <a id="build"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 ```
 ############################################################################
 # Запуск команд производить находясь в директории соответствующего сервиса #
@@ -180,8 +204,11 @@ ___
 ```
 ___
 ## Тестирование <a id="test"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 ### Ручное <a id="manualtest"></a>
+Раздел в процессе разработки
 ### Автоматическое <a id="autotest"></a>
 ```
 ############################################################################
@@ -196,7 +223,9 @@ ___
 ```
 ___
 ## Запуск <a id="start"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 ```
 ####################################################################
 # Запуск команд производить находясь в корневой директории проекта #
@@ -210,7 +239,9 @@ docker-compose down
 ```
 ___
 ## Текущее состояние проекта <a id="current_state"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 |Сервис|Статус|
 |------|----|
 |individuals-api|сдан|
@@ -224,10 +255,14 @@ ___
 |notification-service|объявлен|
 ___
 ## Комментарии <a id="comments"></a>
-[Оглавление](#tableofcontent)
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 * Валидные миграции схем данных находятся на ветке **module-7**;
 ___
 ## Использование ИИ <a id="aiusing"></a>
-[Оглавление](#tableofcontent)<br>
+
+<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+
 Раздел в процессе разработки
 ___

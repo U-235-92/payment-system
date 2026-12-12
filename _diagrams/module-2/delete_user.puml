@@ -1,19 +1,49 @@
 @startuml
 
-actor individuals_api
+actor user
+participant individuals_api
+participant keycloak
 participant person_service
 database person_service_db
 
-individuals_api -> person_service : DELETE /api/v1/person/delete-person/{id}
+user -> individuals_api : DELETE /api/v1/person/delete-person/{id}
 
-person_service -> person_service_db : attempt to delete user by its UUID
+note right individuals_api
+    request to get service access token
+end note
 
-alt OK successful
-    person_service --> individuals_api : OK user removed successfully
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
 
-else FAILURE
-    person_service --> individuals_api : notify about occurred error
+keycloak --> individuals_api : return access JWT
 
+alt OK access JWT was received
+    individuals_api -> person_service : DELETE /api/v1/person/delete-person/{id}
+
+    person_service -> person_service_db : attempt to delete user by its UUID
+
+    alt OK user was deleted on person_service
+        person_service --> individuals_api : OK, user was deleted
+
+        individuals_api -> keycloak : DELETE /admin/realms/payment-system/users/{id}
+
+        keycloak --> individuals_api : return delete user operation status
+
+        alt OK user was deleted on keycloak
+            individuals_api -> user : OK, user was deleted
+
+        else FAILURE user wasn't deleted on keycloak
+            individuals_api -> person_service : POST /api/v1/person/undo-delete-person
+
+            person_service --> individuals_api : return delete user operation status
+
+            individuals_api -> user : notify about occurred error
+        end
+    else FAILURE wasn't deleted on person_service
+        person_service --> individuals_api : notify about occurred error
+
+        individuals_api --> user : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
 end
-
 @enduml

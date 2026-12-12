@@ -1,19 +1,48 @@
 @startuml
 
-actor individuals_api
+actor user
+participant individuals_api
+participant keycloak
 participant person_service
 database person_service_db
 
-individuals_api -> person_service : PATCH /api/v1/person/update-person
+user -> individuals_api : PATCH /api/v1/person/update-person
 
-person_service -> person_service_db : attempt to update user's data
+note right individuals_api
+    request to get service access token
+end note
 
-alt OK successful
-    person_service --> individuals_api : OK user updated successfully
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
 
-else FAILURE
-    person_service --> individuals_api : notify about occurred error
+keycloak --> individuals_api : return access JWT
 
+alt OK access JWT was received
+    individuals_api -> person_service : PATCH /api/v1/person/update-person
+
+    person_service -> person_service_db : attempt to update user's data
+
+    alt OK user was updated on person_service
+        person_service --> individuals_api : OK user updated successfully
+
+        individuals_api -> keycloak : PUT /admin/realms/payment-system/users/{id}
+
+        keycloak --> individuals_api : return update user operation status
+
+        alt OK user was updated on keycloak
+            individuals_api -> user : OK, user was updated
+
+        else FAILURE user wasn't updated on keycloak
+            individuals_api -> person_service : POST /api/v1/person/undo-update-person
+
+            person_service --> individuals_api : return update user operation status
+
+            individuals_api -> user : notify about occurred error
+        end
+    else FAILURE user wasn't updated
+        person_service --> individuals_api : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
 end
 
 @enduml

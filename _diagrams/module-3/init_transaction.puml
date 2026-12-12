@@ -1,36 +1,67 @@
 @startuml
 
-actor individuals_api
-
+actor user
+participant individuals_api
+participant keycloak
+participant wallets_service
+participant currency_rate_service
 participant transaction_service
 database transaction_service_cache
 participant wallets_service
 
-note right individuals_api
+note right user
     transaction type: [ deposit, withdrawal, transfer ]
 end note
 
-individuals_api -> transaction_service : POST /api/v1/transaction/{type}/init
+user -> individuals_api : POST /api/v1/transaction/{type}/init
 
-alt OK
-    note right transaction_service
-        request for get wallet info
-        before begin to initialization
-    end note
+note right individuals_api
+    request to get service access token
+end note
 
-    transaction_service -> wallets_service : GET /api/v1/wallet/info/{id}
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
 
-    wallets_service --> transaction_service : return wallet info by its UUID
+keycloak --> individuals_api : return access JWT
 
-    transaction_service -> transaction_service : check up wallet conditions, evaluate transaction conditions, reserve amount for wallet
+alt OK access JWT was received
+    individuals_api -> wallets_service : GET /api/v1/wallet/currency/{id}
 
-    transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+    wallets_service --> individuals_api : return currency code of wallet by its UUID
 
-    transaction_service --> individuals_api : return init transaction response
+    alt OK currency code was received
+        individuals_api -> currency_rate_service : GET /api/v1/currency-rate/get-rate
 
-else FAILURE
-    transaction_service --> individuals_api : notify about occurred error
+        currency_rate_service --> individuals_api : return conversion rate of user's wallet currency and transaction currency
 
+        alt OK conversion rate was received
+            individuals_api -> transaction_service : POST /api/v1/transaction/{type}/init
+
+            transaction_service -> wallets_service : GET /api/v1/wallet/info/{id}
+
+            wallets_service --> transaction_service : return wallet's info by its UUID
+
+            alt OK wallet info was received
+                transaction_service -> transaction_service : check up wallet conditions, evaluate transaction conditions, reserve amount for wallet
+
+                transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+
+                transaction_service --> individuals_api : return init transaction response
+
+                individuals_api --> user : return init transaction response
+
+            else OK wallet info wasn't received
+                transaction_service --> individuals_api : notify about occurred error
+
+                individuals_api --> user : notify about occurred error
+            end
+        else FAILURE conversion rate was received
+            individuals_api --> user : notify about occurred error
+        end
+    else FAILURE currency code wasn't received
+        individuals_api --> user : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
 end
 
 @enduml

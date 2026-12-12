@@ -1,37 +1,86 @@
 @startuml
 
-actor individuals_api
+actor user
+participant individuals_api
+participant keycloak
+participant wallets_service
+participant currency_rate_service
 participant transaction_service
 database transaction_service_cache
 database transaction_service_db
-participant wallets_service
+participant payment_service
 queue kafka
 
-note right individuals_api
+note right user
     transaction type: [ deposit, withdrawal, transfer ]
 end note
 
-== Confirm transaction ==
+== process confirm transaction HTTP request ==
 
-individuals_api -> transaction_service : POST /api/v1/transaction/confirm
+user -> individuals_api : POST /api/v1/transaction/confirm
 
-alt OK
-    transaction_service -> transaction_service_cache : select reserved init transaction operation by its UUID
+note right individuals_api
+    request to get service access token
+end note
 
-    transaction_service -> transaction_service : check up transaction conditions
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
 
-    transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+keycloak --> individuals_api : return access JWT
 
-    transaction_service -> transaction_service_db : attempt to save a new PENDING transaction
+alt OK access JWT was received
+    individuals_api -> wallets_service : GET /api/v1/wallet/currency/{id}
 
-    transaction_service --> individuals_api : return created transaction UUID
+    wallets_service --> individuals_api : return currency code of wallet by its UUID
 
-else FAILURE
-    transaction_service --> individuals_api : notify about occurred error
+    alt OK currency code was received
+        individuals_api -> currency_rate_service : GET /api/v1/currency-rate/get-rate
 
+        currency_rate_service --> individuals_api : return conversion rate of user's wallet currency and transaction currency
+
+        alt OK conversion rate was received
+            individuals_api -> transaction_service : POST /api/v1/transaction/confirm
+
+            transaction_service --> individuals_api : return UUID of confirmed transaction
+
+            alt OK transaction was confirmed
+                transaction_service -> transaction_service_cache : select reserved init transaction operation by its UUID
+
+                transaction_service -> transaction_service : check up transaction conditions
+
+                transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+
+                transaction_service -> transaction_service_db : attempt to save a new PENDING transaction
+
+                transaction_service --> individuals_api : return created transaction UUID
+
+                individuals_api -> payment_service : POST /api/v1/payment/create-payment
+
+                payment_service --> individuals_api : return payment response
+
+                alt OK payment was confirmed
+                    individuals_api --> user : return created transaction UUID
+
+                else FAILURE payment wasn't confirmed
+                    individuals_api -> transaction_service : POST /api/v1/transaction/{id}/fail
+
+                    transaction_service --> individuals_api : return fail transaction request status
+
+                    individuals_api --> user : notify about occurred error
+                end
+            else FAILURE transaction wasn't confirmed
+                individuals_api --> user : notify about occurred error
+            end
+        else FAILURE conversion rate wasn't received
+            individuals_api --> user : notify about occurred error
+        end
+    else FAILURE currency code wasn't received
+        individuals_api --> user : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
 end
 
-== Async process transaction [DEPOSIT, WITHDRAWAL, TRANSFER] ==
+== async process transaction [DEPOSIT, WITHDRAWAL, TRANSFER] ==
 
 alt OK
     transaction_service -> transaction_service_db : select list of PENDING transactions
@@ -45,9 +94,7 @@ alt OK
 
         else FAILURE
             transaction_service -> transaction_service : log occurred error
-
         end
-
     else TRANSFER
         alt OK
             transaction_service -> wallets_service : process sufficient
@@ -58,23 +105,20 @@ alt OK
 
         else FAILURE
             transaction_service -> transaction_service : log occurred error
-
         end
     end
-
 else FAILURE
     transaction_service -> transaction_service : log occurred error
-
 end
 
-== Async process transaction [DEPOSIT, WITHDRAWAL] ==
+== async process transaction [DEPOSIT, WITHDRAWAL] ==
 
 alt OK
     transaction_service -> kafka : consume payment.status.updated event
 
     transaction_service -> transaction_service : check up status of received event
 
-    alt status SUCCESS
+    alt status is SUCCESS
         alt OK
             transaction_service -> wallets_service : process sufficient
 
@@ -84,11 +128,8 @@ alt OK
 
         else FAILURE
             transaction_service -> transaction_service : log occurred error
-
         end
-
-    else status FAIL
-
+    else status is FAIL
         alt OK
             transaction_service -> transaction_service_db : mark transaction as FAILED
 
@@ -96,14 +137,10 @@ alt OK
 
         else FAILURE
             transaction_service -> transaction_service : log occurred error
-
         end
-
     end
-
 else FAILURE
     transaction_service -> transaction_service : log occurred error
-
 end
 
 @enduml

@@ -55,14 +55,16 @@ ___
 
 <div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
 
-### UML-диаграммы <a id="uml"></a>
-[UML-диаграммы к модулю №1](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-1)<br>
-[UML-диаграммы к модулю №2](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-2)<br>
-[UML-диаграммы к модулю №3](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-3)<br>
-[UML-диаграммы к модулю №4](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-4)<br>
-[UML-диаграммы к модулю №5](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-5)<br>
-[UML-диаграммы к модулю №6](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-6)<br>
-[UML-диаграммы к модулю №7](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-7)<br>
+### UML-диаграммы <a id="uml"></a> 
+|Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|
+|------|----------------------|------|
+|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/module-7/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-1)|
+|#2|[person-service](https://github.com/U-235-92/payment-system/tree/module-7/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-2)|
+|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/module-7/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/module-7/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-3)|
+|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/module-7/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-4)|
+|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/module-7/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-5)|
+|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/module-7/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-6)|
+|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/module-7/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-7)|
 
 ### C4-диаграммы <a id="c4boom"></a>
 Раздел в процессе разработки
@@ -259,6 +261,7 @@ ___
 <div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
 
 * Валидные миграции схем данных находятся на ветке **module-7**;
+* Ссылки раздела <a href="#architecture">архитектура</a> указывают на актуальную на момент разработки версию проекта на ветке module-7;
 ___
 ## Использование ИИ <a id="aiusing"></a>
 

@@ -46,7 +46,7 @@ public class WalletService {
     ) {
         return fetchTraceId()
                 .flatMap(traceId -> keycloakClient.getAdminBearerToken()
-                        .flatMap(jwtHeader -> walletClient.createWallet(Mono.just(createWalletRequestDto), traceId, jwtHeader)))
+                        .flatMap(authorization -> walletClient.createWallet(Mono.just(createWalletRequestDto), traceId, authorization)))
                 .flatMap(response -> Mono.just(Objects.requireNonNull(response.getBody())));
     }
 

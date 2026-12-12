@@ -26,7 +26,7 @@ public class CurrencyRateService {
     public Mono<Flux<CurrencyResponseDto>> getCurrencies() {
         return fetchTraceId()
                 .flatMap(xTraceId -> keycloakServiceClientFacade.getAdminBearerToken()
-                        .flatMap(jwtHeader -> rateApiClient.getCurrencies(xTraceId, jwtHeader)
+                        .flatMap(authorization -> rateApiClient.getCurrencies(xTraceId, authorization)
                                 .map(response -> Objects.requireNonNull(response.getBody()))));
     }
 
@@ -35,7 +35,7 @@ public class CurrencyRateService {
     ) {
         return fetchTraceId()
                 .flatMap(xTraceId -> keycloakServiceClientFacade.getAdminBearerToken()
-                        .flatMap(jwtHeader -> rateApiClient.getCurrencyInfo(code, xTraceId, jwtHeader)
+                        .flatMap(authorization -> rateApiClient.getCurrencyInfo(code, xTraceId, authorization)
                                 .map(response -> Objects.requireNonNull(response.getBody()))));
     }
 

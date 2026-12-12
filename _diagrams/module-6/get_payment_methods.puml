@@ -1,0 +1,34 @@
+@startuml
+
+actor user
+participant individuals_api
+participant keycloak
+participant payment_service
+database payment_service_db
+
+note right individuals_api
+    request to get service access token
+end note
+
+user -> individuals_api : GET /api/v1/payment/get-payment-methods/{currencyCode}/{countryCode}
+
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
+    individuals_api -> payment_service : GET /api/v1/payment/get-payment-methods/{currencyCode}/{countryCode}
+
+    payment_service -> payment_service_db : select payment methods list by specified filters
+
+    payment_service_db -> payment_service : return payment methods list by specified filters
+
+    payment_service -> individuals_api : return payment methods list by specified filters
+
+    individuals_api -> user : return payment methods list by specified filters
+    
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
+end
+
+@enduml

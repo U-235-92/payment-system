@@ -1,0 +1,102 @@
+@startuml
+
+actor individuals_api
+participant keycloak
+participant payment_service
+database payment_service_db
+participant fake_payment_provider_service
+queue kafka
+
+== process HTTP request ==
+
+note right individuals_api
+    request to get service access token
+end note
+
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
+    individuals_api -> payment_service : POST /api/v1/payment/create-payment
+
+    payment_service -> payment_service : extract and check up received payment method id from request
+
+    alt OK payment method with received id was found
+        payment_service -> payment_service_db : attempt to persist a new PENDING payment
+
+        payment_service --> individuals_api : return persisted payment info response
+
+    else FAILURE payment method with received id wasn't found
+        payment_service --> individuals_api : 400 Bad Request, payment method wasn't found
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
+end
+
+== async process payment step #1 ==
+
+loop
+    group OK process with no errors
+        payment_service -> payment_service_db : select PENDING payment
+
+        group payment
+            group DEPOSIT payment
+                payment_service -> fake_payment_provider_service : POST /api/v1/payments/create
+
+                fake_payment_provider_service --> payment_service : return status of operation
+
+                alt OK successful
+                    payment_service -> payment_service_db : mark payment as PROCESSING
+
+                else FAILURE error
+                    payment_service -> payment_service : log occurred error
+                end
+            end
+
+            group WITHDRAWAL payment
+                payment_service -> fake_payment_provider_service : POST /api/v1/payouts/create
+
+                fake_payment_provider_service --> payment_service : return status of operation
+
+                alt OK successful
+                    payment_service -> payment_service_db : mark payment as PROCESSING
+
+                else FAILURE error
+                    payment_service -> payment_service : log occurred error
+                end
+            end
+        end
+
+    else FAILURE process with errors
+        payment_service -> payment_service : log occurred error
+    end
+end
+
+== async process payment step #2 ==
+
+alt OK
+    payment_service -> kafka : consume payment.status.updated event
+
+    payment_service -> payment_service : check up status of received event
+
+    alt status is SUCCESS
+        alt OK
+            payment_service -> payment_service_db : mark payment as COMPLETED
+
+        else FAILURE
+            payment_service -> payment_service : log occurred error
+        end
+    else status is FAIL
+        alt OK
+            payment_service -> payment_service_db : mark payment as FAILED
+
+        else FAILURE
+            payment_service -> payment_service : log occurred error
+        end
+    end
+else FAILURE
+    payment_service -> payment_service : log occurred error
+end
+
+@enduml

@@ -26,7 +26,7 @@ alt OK access JWT was received
     payment_service -> individuals_api : return payment methods list by specified filters
 
     individuals_api -> user : return payment methods list by specified filters
-    
+
 else FAILURE access JWT wasn't received
     individuals_api --> user : notify about occurred error
 end

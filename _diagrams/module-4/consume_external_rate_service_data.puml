@@ -12,7 +12,7 @@ note over external_rate_service
 end note
 
 loop while service work == true
-    currency_rate_service -> external_rate_service : fetch data about currencies, conversion rates and rate providers
+    currency_rate_service -> external_rate_service : scheduled fetch data about currencies, conversion rates and rate providers
 
     external_rate_service --> currency_rate_service : return requested data
 

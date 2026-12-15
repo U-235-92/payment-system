@@ -77,7 +77,7 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: root
       DB_HOST: keycloak-db
-      DB_PORT: 5435
+      DB_PORT: 5432
       DB_NAME: keycloak_db
     depends_on:
       keycloak-db:
@@ -128,10 +128,10 @@ services:
       JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
       KEYCLOAK_SERVICE_BASE_URI: http://keycloak:8080
       WALLET_SERVICE_BASE_URI: http://wallet-service:8084
-      SHARD0_DB_URL: jdbc:postgresql://transaction-service-db-shard-0:5465/transactions_db
+      SHARD0_DB_URL: jdbc:postgresql://transaction-service-db-shard-0:5432/transactions_db
       SHARD0_DB_USERNAME: root
       SHARD0_DB_PASSWORD: root
-      SHARD1_DB_URL: jdbc:postgresql://transaction-service-db-shard-1:5475/transactions_db
+      SHARD1_DB_URL: jdbc:postgresql://transaction-service-db-shard-1:5432/transactions_db
       SHARD1_DB_USERNAME: root
       SHARD1_DB_PASSWORD: root
     depends_on:
@@ -180,10 +180,10 @@ services:
       OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
       JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
       JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
-      SHARD0_DB_URL: jdbc:postgresql://wallet-service-db-shard-0:5445/wallets_db
+      SHARD0_DB_URL: jdbc:postgresql://wallet-service-db-shard-0:5432/wallets_db
       SHARD0_DB_USERNAME: root
       SHARD0_DB_PASSWORD: root
-      SHARD1_DB_URL: jdbc:postgresql://wallet-service-db-shard-1:5455/wallets_db
+      SHARD1_DB_URL: jdbc:postgresql://wallet-service-db-shard-1:5432/wallets_db
       SHARD1_DB_USERNAME: root
       SHARD1_DB_PASSWORD: root
     depends_on:
@@ -233,7 +233,7 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: root
       DB_HOST: currency-rate-service-db
-      DB_PORT: 5465
+      DB_PORT: 5432
       DB_NAME: currency_rate_service_db
       DEFAULT_RATE_PROVIDER_CODE: CBR
       DEFAULT_RATE_PROVIDER_NAME: "Central Bank of Russia"
@@ -278,7 +278,7 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: root
       DB_HOST: fake-payment-provider-service-db
-      DB_PORT: 5436
+      DB_PORT: 5432
       DB_NAME: fake_payment_provider_service_db
       WEBHOOK_SERVICE_BASE_URI: http://webhook-service:8088
       ACCESS_TOKEN_KEY: fake_key
@@ -318,7 +318,7 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: root
       DB_HOST: payment-service-db
-      DB_PORT: 5437
+      DB_PORT: 5432
       DB_NAME: payment_service_db
       JWT_ISSUER_URI: http://keycloak:8080/realms/payment-system
       JWK_SET_URI: http://keycloak:8080/realms/payment-system/protocol/openid-connect/certs
@@ -358,7 +358,7 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: root
       DB_HOST: webhook-service-db
-      DB_PORT: 5438
+      DB_PORT: 5432
       DB_NAME: webhook_service_db
       ACCESS_TOKEN_KEY: fake_key
       ACCESS_TOKEN_HASH_ALG: SHA-256

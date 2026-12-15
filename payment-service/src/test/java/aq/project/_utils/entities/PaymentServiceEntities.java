@@ -16,6 +16,17 @@ import java.util.stream.Stream;
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public abstract class PaymentServiceEntities {
 
+    public static ProblemDetail getProblemDetail() {
+        return ProblemDetail.builder()
+                .title("title")
+                .status(400)
+                .detail("detail")
+                .instance("instance")
+                .code("CODE")
+                .traceId(UUID.randomUUID().toString())
+                .build();
+    }
+
     public static PayoutInfoResponseDto getPayoutInfoResponseDto() {
         PayoutInfoResponseDto payoutInfoResponseDto = new PayoutInfoResponseDto();
 

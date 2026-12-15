@@ -3,7 +3,6 @@ package aq.project.it;
 import aq.project._utils.ContainerPropertiesConfigurer;
 import aq.project._utils.Containers;
 import aq.project._utils.entities.PaymentServiceEntities;
-import aq.project.dto.ErrorDto;
 import aq.project.dto.PaymentStatus;
 import aq.project.dto.PayoutInfoResponseDto;
 import aq.project.entities.Payment;
@@ -132,7 +131,7 @@ public class HandlePendingTransactionPaymentIT {
 
         String transactionEndpoint = "/api/v1/transactions/create";
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
+        String errorJson = objectMapper.writeValueAsString(PaymentServiceEntities.getProblemDetail());
 
         fakePaymentProviderServiceMock.stubFor(WireMock.post(transactionEndpoint)
                 .willReturn(WireMock.badRequest()
@@ -167,7 +166,7 @@ public class HandlePendingTransactionPaymentIT {
 
         String transactionEndpoint = "/api/v1/transactions/create";
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
+        String errorJson = objectMapper.writeValueAsString(PaymentServiceEntities.getProblemDetail());
 
         fakePaymentProviderServiceMock.stubFor(WireMock.post(transactionEndpoint)
                 .willReturn(WireMock.serverError()

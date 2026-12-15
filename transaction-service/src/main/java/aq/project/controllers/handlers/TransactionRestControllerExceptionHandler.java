@@ -63,6 +63,26 @@ public class TransactionRestControllerExceptionHandler {
         return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
+    @ExceptionHandler(InvalidTransactionStatusException.class)
+    public ResponseEntity<ProblemDetail> onInvalidTransactionStatusException(
+            HttpServletRequest request,
+            InvalidTransactionStatusException e
+    ) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        controllerExceptionLogger.logException(e, status);
+
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "INVALID_TRANSACTION_STATUS";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
+    }
+
     @ExceptionHandler(HttpClientErrorException.class)
     public ResponseEntity<ProblemDetail> onHttpClientErrorException(
             HttpServletRequest request,

@@ -4,7 +4,10 @@ import aq.project._utils.ContainerPropertiesConfigurer;
 import aq.project._utils.Containers;
 import aq.project._utils.FallbackAssert;
 import aq.project._utils.entities.TransactionServiceEntities;
-import aq.project.dto.*;
+import aq.project.dto.InitTransactionRequestDto;
+import aq.project.dto.PaymentType;
+import aq.project.dto.WalletInfoResponseDto;
+import aq.project.dto.WalletStatus;
 import aq.project.exceptions.FallbackOperationException;
 import aq.project.services.TransactionService;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -137,7 +140,7 @@ public class InitDepositTransactionIT {
 
         String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
+        String errorJson = objectMapper.writeValueAsString(TransactionServiceEntities.getProblemDetail());
 
         walletServiceMock.stubFor(WireMock.get(walletInfoEndpoint)
                 .willReturn(WireMock.badRequest()
@@ -165,7 +168,7 @@ public class InitDepositTransactionIT {
 
         String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
+        String errorJson = objectMapper.writeValueAsString(TransactionServiceEntities.getProblemDetail());
 
         walletServiceMock.stubFor(WireMock.get(walletInfoEndpoint)
                 .willReturn(WireMock.serverError()

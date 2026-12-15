@@ -9,6 +9,7 @@ import aq.project.dto.TransactionStatus;
 import aq.project.entities.Transaction;
 import aq.project.exceptions.EntityNotFoundException;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.InvalidTransactionStatusException;
 import aq.project.repositories.TransactionRepository;
 import aq.project.services.TransactionService;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
@@ -58,7 +59,7 @@ public class FailDepositTransactionIT {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+        newTransaction.setTransactionStatus(TransactionStatus.PROCESSING);
         newTransaction.setPaymentType(PaymentType.DEPOSIT);
 
         UUID transactionId = transactionRepository.save(newTransaction).getId();
@@ -72,7 +73,7 @@ public class FailDepositTransactionIT {
     }
 
     @Test
-    public void successOnTransactionIsNotPending() {
+    public void failureOnTransactionIsNotProcessing() {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
@@ -82,7 +83,8 @@ public class FailDepositTransactionIT {
         UUID transactionId = transactionRepository.save(newTransaction).getId();
 
 //        Act & Assert
-        Assertions.assertDoesNotThrow(() -> transactionService.failTransaction(transactionId));
+        Assertions.assertThrows(InvalidTransactionStatusException.class,
+                () -> transactionService.failTransaction(transactionId));
     }
 
     @Test
@@ -90,7 +92,7 @@ public class FailDepositTransactionIT {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
-        newTransaction.setTransactionStatus(TransactionStatus.COMPLETED);
+        newTransaction.setTransactionStatus(TransactionStatus.PROCESSING);
         newTransaction.setPaymentType(PaymentType.TRANSFER);
 
         UUID transactionId = transactionRepository.save(newTransaction).getId();
@@ -114,7 +116,7 @@ public class FailDepositTransactionIT {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+        newTransaction.setTransactionStatus(TransactionStatus.PROCESSING);
         newTransaction.setPaymentType(PaymentType.DEPOSIT);
 
         UUID transactionId = transactionRepository.save(newTransaction).getId();

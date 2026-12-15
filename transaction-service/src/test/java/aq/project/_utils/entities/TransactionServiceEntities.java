@@ -1,6 +1,7 @@
 package aq.project._utils.entities;
 
 import aq.project.dto.*;
+import aq.project.entities.InitTransaction;
 import aq.project.entities.Transaction;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
@@ -11,6 +12,29 @@ import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public abstract class TransactionServiceEntities {
+
+    public static ProblemDetail getProblemDetail() {
+        return ProblemDetail.builder()
+                .title("title")
+                .status(400)
+                .detail("detail")
+                .instance("instance")
+                .code("CODE")
+                .traceId(UUID.randomUUID().toString())
+                .build();
+    }
+
+    public static InitTransaction getInitTransaction() {
+        return InitTransaction.builder()
+                .id(UUID.randomUUID())
+                .transactionId(UUID.randomUUID())
+                .walletId(UUID.randomUUID())
+                .targetWalletId(UUID.randomUUID())
+                .amount(BigDecimal.valueOf(85.58))
+                .currencyCode("RUB")
+                .paymentType(PaymentType.DEPOSIT)
+                .build();
+    }
 
     public static InitTransactionRequestDto getInitTransactionRequestDto() {
         return InitTransactionRequestDto.builder()
@@ -27,6 +51,7 @@ public abstract class TransactionServiceEntities {
     public static ConfirmTransactionRequestDto getConfirmTransactionRequestDto() {
         return ConfirmTransactionRequestDto.builder()
                 .userId(UUID.randomUUID())
+                .operationId(UUID.randomUUID())
                 .walletId(UUID.randomUUID())
                 .targetWalletId(UUID.randomUUID())
                 .amount(BigDecimal.valueOf(85.58))
@@ -56,6 +81,7 @@ public abstract class TransactionServiceEntities {
         Transaction transaction = new Transaction();
 
         transaction.setId(UUID.randomUUID());
+        transaction.setOperationId(UUID.randomUUID());
         transaction.setCreatedAt(OffsetDateTime.now());
         transaction.setModifiedAt(OffsetDateTime.now());
         transaction.setUserId(UUID.randomUUID());

@@ -5,6 +5,7 @@ import aq.project.entities.Transaction;
 import aq.project.kafka.events.DepositRequestEvent;
 import aq.project.kafka.events.WithdrawalRequestEvent;
 import aq.project.mappers.TransactionMapper;
+import aq.project.services.TransactionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,8 @@ public class TransactionEventKafkaProducer {
     private String withdrawalTransactionRequestTopic;
 
     private final TransactionMapper transactionMapper = TransactionMapper.INSTANCE;
+
+    private final TransactionService transactionService;
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
@@ -66,6 +69,8 @@ public class TransactionEventKafkaProducer {
             UUID transactionId = transaction.getId();
 
             if(exception == null) {
+                transactionService.processingTransaction(transaction);
+
                 long offset = result.getRecordMetadata().offset();
 
                 log.info("Complete send [{}] request event with transaction id: [{}] to topic: [{}], offset: [{}]",

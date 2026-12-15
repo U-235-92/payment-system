@@ -5,6 +5,7 @@ import aq.project.entities.InitTransaction;
 import aq.project.entities.Transaction;
 import aq.project.exceptions.EntityNotFoundException;
 import aq.project.exceptions.InsufficientAmountException;
+import aq.project.exceptions.InvalidTransactionStatusException;
 import aq.project.exceptions.UnexpectedPaymentTypeException;
 import aq.project.mappers.TransactionMapper;
 import aq.project.repositories.InitTransactionRepository;
@@ -125,9 +126,11 @@ public class TransactionService {
                     String.format("Insufficient amount for [%s] transaction with wallet id: [%s]",
                             confirmTransactionRequestDto.getPaymentType(), confirmTransactionRequestDto.getWalletId()));
 
+        UUID transactionId = initTransaction.getTransactionId();
+
         Transaction newTransaction = transactionMapper.toTransaction(confirmTransactionRequestDto);
 
-        newTransaction.setId(UUID.randomUUID());
+        newTransaction.setId(transactionId);
         newTransaction.setOperationId(operationId);
         newTransaction.setTransactionStatus(TransactionStatus.PENDING);
         newTransaction.setDescription(null);
@@ -158,6 +161,7 @@ public class TransactionService {
         return null;
     }
 
+    @Transactional
     public void confirmTransaction(
             UUID transactionId
     ) {
@@ -214,6 +218,15 @@ public class TransactionService {
         transactionRepository.save(transaction);
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void processingTransaction(
+            Transaction transaction
+    ) {
+        transaction.processingTransaction();
+
+        transactionRepository.save(transaction);
+    }
+
     @RateLimiter(
             name = "fail-transaction-rate-limiter",
             fallbackMethod = "failTransactionRateLimiterFallback"
@@ -242,7 +255,7 @@ public class TransactionService {
 
             transaction.setDescription(description);
 
-            return;
+            throw new InvalidTransactionStatusException(description);
         }
 
         PaymentType paymentType = transaction.getPaymentType();

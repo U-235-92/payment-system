@@ -3,6 +3,7 @@ package aq.project.services;
 import aq.project.dto.*;
 import aq.project.entities.InitTransaction;
 import aq.project.entities.Transaction;
+import aq.project.exceptions.InvalidTransactionStatusException;
 import aq.project.repositories.InitTransactionRepository;
 import aq.project.repositories.TransactionRepository;
 import aq.project.utils.telemetry.TraceContext;
@@ -53,9 +54,11 @@ public class _WithdrawalTransactionService {
 
         if(transactionHandler.isBalanceExceedAmount(walletBalance, totalAmount)) {
             UUID intiTransactionId = UUID.randomUUID();
+            UUID transactionId = UUID.randomUUID();
 
             InitTransaction initTransaction = InitTransaction.builder()
                     .id(intiTransactionId)
+                    .transactionId(transactionId)
                     .walletId(initTransactionRequestDto.getWalletId())
                     .amount(totalAmount)
                     .currencyCode(currencyCode)
@@ -85,9 +88,12 @@ public class _WithdrawalTransactionService {
         String traceId = traceContext.getTraceId();
 
         if(!transaction.isProcessing()) {
-            log.warn("[{}]: Incorrect attempt to confirm [{}] transaction with id: [{}] in: [{}] status",
-                    traceId, paymentType, transactionId, transactionStatus);
-            return;
+            String description = String.format("[%s]: Incorrect attempt to confirm [%s] transaction with id: [%s] " +
+                            "in: [%s] status", traceId, paymentType, transactionId, transactionStatus);
+
+            log.warn(description);
+
+            throw new InvalidTransactionStatusException(description);
         }
 
         log.debug(">>>>> Start to handle [{}] transaction with id: [{}]", paymentType, transactionId);

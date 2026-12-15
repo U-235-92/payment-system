@@ -6,7 +6,11 @@ import aq.project._utils.FallbackAssert;
 import aq.project._utils.entities.TransactionServiceEntities;
 import aq.project.dto.ConfirmTransactionRequestDto;
 import aq.project.dto.PaymentType;
+import aq.project.entities.InitTransaction;
+import aq.project.exceptions.EntityNotFoundException;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.InsufficientAmountException;
+import aq.project.repositories.InitTransactionRepository;
 import aq.project.services.TransactionService;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
@@ -63,6 +67,9 @@ public class ConfirmWithdrawalTransactionWithDtoParameterIT {
     @Autowired
     private TransactionService transactionService;
 
+    @Autowired
+    private InitTransactionRepository initTransactionRepository;
+
     private static AdminClient adminClient;
 
     @DynamicPropertySource
@@ -99,10 +106,19 @@ public class ConfirmWithdrawalTransactionWithDtoParameterIT {
     public void successConfirmTransaction() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+
+        initTransactionRepository.put(initTransaction);
 
         ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
                 .getConfirmTransactionRequestDto();
 
+        confirmTransactionRequestDto.setOperationId(operationId);
         confirmTransactionRequestDto.setWalletId(walletId);
         confirmTransactionRequestDto.setTargetWalletId(null);
         confirmTransactionRequestDto.setTargetWalletConversionRate(null);
@@ -111,6 +127,56 @@ public class ConfirmWithdrawalTransactionWithDtoParameterIT {
 
 //        Act & Assert
         Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+    }
+
+    @Test
+    public void failureOnUnsufficientFunds() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+        initTransaction.setAmount(BigDecimal.valueOf(50.00));
+
+        initTransactionRepository.put(initTransaction);
+
+        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
+                .getConfirmTransactionRequestDto();
+
+        confirmTransactionRequestDto.setOperationId(operationId);
+        confirmTransactionRequestDto.setWalletId(walletId);
+        confirmTransactionRequestDto.setTargetWalletId(null);
+        confirmTransactionRequestDto.setTargetWalletConversionRate(null);
+        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(80.00));
+        confirmTransactionRequestDto.setPaymentType(PaymentType.WITHDRAWAL);
+
+//        Act & Assert
+        Assertions.assertThrows(InsufficientAmountException.class,
+                () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+    }
+
+    @Test
+    public void failureOnInitTransactionNotFound() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
+                .getConfirmTransactionRequestDto();
+
+        confirmTransactionRequestDto.setOperationId(operationId);
+        confirmTransactionRequestDto.setWalletId(walletId);
+        confirmTransactionRequestDto.setTargetWalletId(null);
+        confirmTransactionRequestDto.setTargetWalletConversionRate(null);
+        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
+        confirmTransactionRequestDto.setPaymentType(PaymentType.WITHDRAWAL);
+
+//        Act & Assert
+        Assertions.assertThrows(EntityNotFoundException.class,
+                () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
     }
 
     @Test
@@ -138,6 +204,7 @@ public class ConfirmWithdrawalTransactionWithDtoParameterIT {
         ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
                 .getConfirmTransactionRequestDto();
 
+        confirmTransactionRequestDto.setOperationId(UUID.randomUUID());
         confirmTransactionRequestDto.setWalletId(walletId);
         confirmTransactionRequestDto.setTargetWalletId(null);
         confirmTransactionRequestDto.setTargetWalletConversionRate(null);

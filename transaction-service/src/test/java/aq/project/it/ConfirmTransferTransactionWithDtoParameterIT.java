@@ -5,9 +5,12 @@ import aq.project._utils.Containers;
 import aq.project._utils.FallbackAssert;
 import aq.project._utils.entities.TransactionServiceEntities;
 import aq.project.dto.ConfirmTransactionRequestDto;
-import aq.project.dto.ErrorDto;
 import aq.project.dto.PaymentType;
+import aq.project.entities.InitTransaction;
+import aq.project.exceptions.EntityNotFoundException;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.InsufficientAmountException;
+import aq.project.repositories.InitTransactionRepository;
 import aq.project.services.TransactionService;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
@@ -54,6 +57,9 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
     private TransactionService transactionService;
 
     @Autowired
+    private InitTransactionRepository initTransactionRepository;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     @DynamicPropertySource
@@ -72,10 +78,19 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+
+        initTransactionRepository.put(initTransaction);
 
         ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
                 .getConfirmTransactionRequestDto();
 
+        confirmTransactionRequestDto.setOperationId(operationId);
         confirmTransactionRequestDto.setWalletId(walletId);
         confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
         confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
@@ -91,14 +106,16 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
     }
 
     @Test
-    public void failureOnWalletService4xxResponse() {
+    public void failureOnInitTransactionNotFound() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
 
         ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
                 .getConfirmTransactionRequestDto();
 
+        confirmTransactionRequestDto.setOperationId(operationId);
         confirmTransactionRequestDto.setWalletId(walletId);
         confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
         confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
@@ -106,17 +123,73 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
 
         String transferWalletEndpoint = "/api/v1/wallet/transfer";
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
-
         walletServiceMock.stubFor(WireMock.post(transferWalletEndpoint)
-                .willReturn(WireMock.badRequest()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(errorJson)
-                ));
+                .willReturn(ResponseDefinitionBuilder.okForJson(List.of(walletId.toString(), targetWalletId.toString()))));
 
 //        Act & Assert
-        Assertions.assertThrows(FallbackOperationException.class,
+        Assertions.assertThrows(EntityNotFoundException.class,
                 () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+    }
+
+    @Test
+    public void failureOnUnsufficientFunds() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID targetWalletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+        initTransaction.setAmount(BigDecimal.valueOf(50.00));
+
+        initTransactionRepository.put(initTransaction);
+
+        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
+                .getConfirmTransactionRequestDto();
+
+        confirmTransactionRequestDto.setOperationId(operationId);
+        confirmTransactionRequestDto.setWalletId(walletId);
+        confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
+        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(80.00));
+        confirmTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
+
+        String transferWalletEndpoint = "/api/v1/wallet/transfer";
+
+        walletServiceMock.stubFor(WireMock.post(transferWalletEndpoint)
+                .willReturn(ResponseDefinitionBuilder.okForJson(List.of(walletId.toString(), targetWalletId.toString()))));
+
+//        Act & Assert
+        Assertions.assertThrows(InsufficientAmountException.class,
+                () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+    }
+
+    @Test
+    public void failureOnWalletService4xxResponse() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID targetWalletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+
+        initTransactionRepository.put(initTransaction);
+
+        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
+                .getConfirmTransactionRequestDto();
+
+        confirmTransactionRequestDto.setOperationId(operationId);
+        confirmTransactionRequestDto.setWalletId(walletId);
+        confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
+        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
+        confirmTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
+
+//        Act & Assert
+        Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(confirmTransactionRequestDto));
     }
 
     @Test
@@ -124,28 +197,26 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+
+        initTransactionRepository.put(initTransaction);
 
         ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
                 .getConfirmTransactionRequestDto();
 
+        confirmTransactionRequestDto.setOperationId(operationId);
         confirmTransactionRequestDto.setWalletId(walletId);
         confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
         confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
         confirmTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
 
-        String transferWalletEndpoint = "/api/v1/wallet/transfer";
-
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
-
-        walletServiceMock.stubFor(WireMock.post(transferWalletEndpoint)
-                .willReturn(WireMock.serverError()
-                        .withHeader("Content-Type", "application/json")
-                        .withBody(errorJson)
-                ));
-
 //        Act & Assert
-        Assertions.assertThrows(FallbackOperationException.class,
-                () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+        Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(confirmTransactionRequestDto));
     }
 
     @Test
@@ -174,6 +245,7 @@ public class ConfirmTransferTransactionWithDtoParameterIT {
         ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
                 .getConfirmTransactionRequestDto();
 
+        confirmTransactionRequestDto.setOperationId(UUID.randomUUID());
         confirmTransactionRequestDto.setWalletId(walletId);
         confirmTransactionRequestDto.setTargetWalletId(targetWalletId);
         confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));

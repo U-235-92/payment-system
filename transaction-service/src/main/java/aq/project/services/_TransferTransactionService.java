@@ -53,9 +53,11 @@ public class _TransferTransactionService {
 
         if(transactionHandler.isBalanceExceedAmount(walletBalance, totalAmount)) {
             UUID intiTransactionId = UUID.randomUUID();
+            UUID transactionId = UUID.randomUUID();
 
             InitTransaction initTransaction = InitTransaction.builder()
                     .id(intiTransactionId)
+                    .transactionId(transactionId)
                     .walletId(sourceWalletId)
                     .targetWalletId(targetWalletId)
                     .amount(totalAmount)

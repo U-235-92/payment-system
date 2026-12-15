@@ -48,11 +48,9 @@ public class TransactionScheduler {
                 case DEPOSIT, WITHDRAWAL -> {
                     log.debug(">>>>> Attempt to publish [{}] transaction event with transaction id: [{}] into [Kafka]",
                             paymentType, transactionId);
-
                     try {
                         transactionEventKafkaProducer.publishTransactionEvent(pendingTransaction);
-                        
-                        pendingTransaction.processingTransaction();
+
                     } catch (Exception e) {
                         String exceptionClass = e.getClass().getSimpleName();
                         String exceptionMessage = e.getMessage();

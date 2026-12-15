@@ -3,12 +3,12 @@ package aq.project.it;
 import aq.project._utils.ContainerPropertiesConfigurer;
 import aq.project._utils.Containers;
 import aq.project._utils.entities.TransactionServiceEntities;
-import aq.project.dto.ErrorDto;
 import aq.project.dto.PaymentType;
 import aq.project.dto.TransactionStatus;
 import aq.project.entities.Transaction;
 import aq.project.exceptions.EntityNotFoundException;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.InvalidTransactionStatusException;
 import aq.project.repositories.TransactionRepository;
 import aq.project.services.TransactionService;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -70,11 +70,11 @@ public class ConfirmWithdrawalTransactionWithUuidParameterIT {
     }
 
     @Test
-    public void successOnTransactionIsPendingAndWalletService2xxResponse() {
+    public void successOnTransactionIsProcessingAndWalletService2xxResponse() {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+        newTransaction.setTransactionStatus(TransactionStatus.PROCESSING);
         newTransaction.setPaymentType(PaymentType.WITHDRAWAL);
 
         UUID transactionId = transactionRepository.save(newTransaction).getId();
@@ -93,7 +93,7 @@ public class ConfirmWithdrawalTransactionWithUuidParameterIT {
     }
 
     @Test
-    public void successOnTransactionIsNotPending() {
+    public void successOnTransactionIsNotProcessing() {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
@@ -103,7 +103,8 @@ public class ConfirmWithdrawalTransactionWithUuidParameterIT {
         UUID transactionId = transactionRepository.save(newTransaction).getId();
 
 //        Act & Assert
-        Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(transactionId));
+        Assertions.assertThrows(InvalidTransactionStatusException.class,
+                () -> transactionService.confirmTransaction(transactionId));
     }
 
     @Test
@@ -131,18 +132,18 @@ public class ConfirmWithdrawalTransactionWithUuidParameterIT {
     }
 
     @Test
-    public void failureOnTransactionIsPendingAndWalletService4xxResponse() {
+    public void failureOnTransactionIsProcessingAndWalletService4xxResponse() {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+        newTransaction.setTransactionStatus(TransactionStatus.PROCESSING);
         newTransaction.setPaymentType(PaymentType.WITHDRAWAL);
 
         UUID transactionId = transactionRepository.save(newTransaction).getId();
 
         String withdrawalWalletEndpoint = "/api/v1/wallet/withdrawal";
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
+        String errorJson = objectMapper.writeValueAsString(TransactionServiceEntities.getProblemDetail());
 
         walletServiceMock.stubFor(WireMock.post(withdrawalWalletEndpoint)
                 .willReturn(WireMock.badRequest()
@@ -156,18 +157,18 @@ public class ConfirmWithdrawalTransactionWithUuidParameterIT {
     }
 
     @Test
-    public void failureOnTransactionIsPendingAndWalletService5xxResponse() {
+    public void failureOnTransactionIsProcessingAndWalletService5xxResponse() {
 //        Arrange
         Transaction newTransaction = TransactionServiceEntities.getTransaction();
 
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+        newTransaction.setTransactionStatus(TransactionStatus.PROCESSING);
         newTransaction.setPaymentType(PaymentType.WITHDRAWAL);
 
         UUID transactionId = transactionRepository.save(newTransaction).getId();
 
         String withdrawalWalletEndpoint = "/api/v1/wallet/withdrawal";
 
-        String errorJson = objectMapper.writeValueAsString(ErrorDto.builder().message("Error").build());
+        String errorJson = objectMapper.writeValueAsString(TransactionServiceEntities.getProblemDetail());
 
         walletServiceMock.stubFor(WireMock.post(withdrawalWalletEndpoint)
                 .willReturn(WireMock.serverError()

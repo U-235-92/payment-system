@@ -20,6 +20,9 @@ public class InitTransaction {
     private UUID id;
 
     @NotNull
+    private UUID transactionId;
+
+    @NotNull
     private UUID walletId;
 
     private UUID targetWalletId;

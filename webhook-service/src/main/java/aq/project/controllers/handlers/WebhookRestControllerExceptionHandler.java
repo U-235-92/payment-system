@@ -41,10 +41,10 @@ public class WebhookRestControllerExceptionHandler {
         return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
     }
 
-    @ExceptionHandler(UnknownOperationTypeException.class)
+    @ExceptionHandler(UnknownOperationException.class)
     public ResponseEntity<ProblemDetail> onUnknownOperationTypeException(
             HttpServletRequest request,
-            UnknownOperationTypeException e
+            UnknownOperationException e
     ) {
         HttpStatus status = HttpStatus.BAD_REQUEST;
 

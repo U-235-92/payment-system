@@ -8,7 +8,7 @@ import aq.project.entities.UnknownCallback;
 import aq.project.exceptions.DuplicateOperationRequestException;
 import aq.project.exceptions.UnknownBodyRequestException;
 import aq.project.exceptions.UnknownOperationStatusException;
-import aq.project.exceptions.UnknownOperationTypeException;
+import aq.project.exceptions.UnknownOperationException;
 import aq.project.mappers.WebhookMapper;
 import aq.project.repositories.PaymentProviderCallbackRepository;
 import aq.project.repositories.UnknownCallbackRepository;
@@ -24,6 +24,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Optional;
@@ -53,21 +55,23 @@ public class WebhookService {
             name = "confirm-operation-rate-limiter",
             fallbackMethod = "confirmOperationRateLimiterFallback"
     )
-    @Transactional(noRollbackFor = UnknownOperationTypeException.class)
+    @Transactional(noRollbackFor = UnknownOperationException.class)
     public void confirmOperation(
             String rawStringDto
     ) {
-        UpdateStatusOperationRequestDto updateStatusOperationRequestDto;
+        log.debug(">>>>> Received operation request JSON: {}", rawStringDto);
+
+        UpdateStatusOperationRequestDto updateStatusOperationRequestDto = null;
 
         try {
             updateStatusOperationRequestDto = objectMapper
                     .readValue(rawStringDto, UpdateStatusOperationRequestDto.class);
+
         } catch (Exception e) {
             log.error("Unknown body request received: {}. \nException message: {}",
                     rawStringDto, e.getMessage());
 
-            throw new UnknownBodyRequestException(String.format("Unknown body request received: %s " +
-                            "\nException message: %s", rawStringDto, e.getMessage()));
+            handleUnknownOperationRequest(rawStringDto);
         }
 
         Set<ConstraintViolation<UpdateStatusOperationRequestDto>> violations = validator
@@ -93,11 +97,10 @@ public class WebhookService {
                     switch (operationType) {
                         case PAYOUT, TRANSACTION -> handleKnownOperationRequest(rawStringDto, updateStatusOperationRequestDto);
 
-                        default -> handleUnknownOperationRequest(rawStringDto, updateStatusOperationRequestDto);
+                        default -> handleUnknownOperationRequest(rawStringDto);
                     }
                 } catch (IllegalArgumentException e) {
-
-                    handleUnknownOperationRequest(rawStringDto, updateStatusOperationRequestDto);
+                    handleUnknownOperationRequest(rawStringDto);
                 }
             }
 
@@ -136,16 +139,7 @@ public class WebhookService {
 
         String rawOperationType = updateStatusOperationRequestDto.getOperationType();
 
-        OperationType operationType;
-
-        try {
-            operationType = OperationType.valueOf(rawOperationType);
-
-        } catch (IllegalArgumentException e) {
-            log.error("Unknown operation type: [{}]", rawOperationType);
-
-            throw new UnknownOperationTypeException(String.format("Unknown operation type: %s", rawOperationType));
-        }
+        OperationType operationType = OperationType.valueOf(rawOperationType);
 
         Optional<PaymentProviderCallback> paymentProviderCallbackOptional = paymentProviderCallbackRepository
                 .findById(operationId);
@@ -214,24 +208,47 @@ public class WebhookService {
             log.info("Received duplicate request for update of [{}] operation with id: [{}] in status: [{}]",
                     operationType, operationId, targetStatus);
         } else {
-            log.warn("Received duplicate request for update of [{}] operation with id: [{}] " +
-                            "in status: [{}] which doesn't match with current webhook status: [{}]",
+            String msg = String.format("Received duplicate request for update of [%s] operation with id: [%s] " +
+                            "in status: [%s] which doesn't match with current webhook status: [%s]",
                     operationType, operationId, targetStatus, currentStatus);
+
+            log.warn(msg);
+
+            throw new DuplicateOperationRequestException(msg);
         }
-
-        String exceptionMessage = String.format("Received duplicate request for update of [%s] operation " +
-                        "with id: [%s] in status: [%s]", operationType, operationId, targetStatus);
-
-        throw new DuplicateOperationRequestException(exceptionMessage);
     }
 
     private void handleUnknownOperationRequest(
-            String rawStringDto,
-            UpdateStatusOperationRequestDto updateStatusOperationRequestDto
+            String rawStringDto
     ) {
-        UUID transactionId = updateStatusOperationRequestDto.getTransactionId();
+        JsonNode root;
 
-        String operationType = updateStatusOperationRequestDto.getOperationType();
+        try {
+            root = objectMapper.readTree(rawStringDto);
+
+        } catch (JacksonException e) {
+            String msg = String.format("Unknown body request received: %s. Exception message: %s",
+                    rawStringDto, e.getMessage());
+
+            log.error(msg);
+
+            throw new UnknownBodyRequestException(msg);
+        }
+
+        JsonNode idNode = root.get("id");
+        JsonNode operationTypeNode = root.get("operation_type");
+
+        if(isNullNode(idNode) || isNullNode(operationTypeNode)) {
+            String msg = String.format("Unknown body request received: %s", rawStringDto);
+
+            log.error(msg);
+
+            throw new UnknownBodyRequestException(msg);
+        }
+
+        UUID transactionId = UUID.fromString(idNode.asString());
+
+        String operationType = operationTypeNode.asString();
 
         String traceId = traceContext.getTraceId() == null
                 ? TraceFactory.genTraceId()
@@ -240,17 +257,21 @@ public class WebhookService {
         log.warn("[{}]: received request with unknown operation type: [{}] for transaction with id: [{}]",
                 traceId, operationType, transactionId);
 
-        UnknownCallback unknownCallback = webhookMapper
-                .toUnknownCallbackRepository(updateStatusOperationRequestDto);
-
-        unknownCallback.setBody(rawStringDto);
-        unknownCallback.setProcessed(false);
+        UnknownCallback unknownCallback = UnknownCallback.builder()
+                .id(transactionId)
+                .body(rawStringDto)
+                .processed(false)
+                .build();
 
         unknownCallbackRepository.save(unknownCallback);
 
-        String msg = String.format("Received request with unknown operation type: [%s] " +
-                "for transaction with id: [%s]", operationType, transactionId);
+        String msg = String.format("Received request with operation type: [%s] for transaction with id: [%s]",
+                operationType, transactionId);
 
-        throw new UnknownOperationTypeException(msg);
+        throw new UnknownOperationException(msg);
+    }
+
+    private boolean isNullNode(JsonNode node) {
+        return node == null || node.isNull();
     }
 }

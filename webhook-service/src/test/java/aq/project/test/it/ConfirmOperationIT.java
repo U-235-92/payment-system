@@ -10,7 +10,7 @@ import aq.project.dto.UpdateStatusOperationRequestDto;
 import aq.project.exceptions.DuplicateOperationRequestException;
 import aq.project.exceptions.FallbackOperationException;
 import aq.project.exceptions.UnknownBodyRequestException;
-import aq.project.exceptions.UnknownOperationTypeException;
+import aq.project.exceptions.UnknownOperationException;
 import aq.project.repositories.PaymentProviderCallbackRepository;
 import aq.project.repositories.UnknownCallbackRepository;
 import aq.project.services.WebhookService;
@@ -110,6 +110,24 @@ public class ConfirmOperationIT {
     }
 
     @Test
+    public void failureOnUnknownOperationStatus() {
+//        Arrange
+        UpdateStatusOperationRequestDto updateStatusOperationRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationRequestDto.setStatus(Status.SUCCESS);
+
+        String oldStatus = "\"status\":\"SUCCESS\"";
+        String newStatus = "\"status\":\"I_WILL_BUG_YOU!\"";
+
+        String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto)
+                .replace(oldStatus, newStatus);
+
+//        Act & Assert
+        Assertions.assertThrows(UnknownOperationException.class,
+                () -> webhookService.confirmOperation(rawStringDto));
+    }
+
+    @Test
     public void failureOnUnknownOperationType() {
 //        Arrange
         UpdateStatusOperationRequestDto updateStatusOperationRequestDto = WebhookServiceEntities
@@ -119,7 +137,7 @@ public class ConfirmOperationIT {
         String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
 
 //        Act & Assert
-        Assertions.assertThrows(UnknownOperationTypeException.class,
+        Assertions.assertThrows(UnknownOperationException.class,
                 () -> webhookService.confirmOperation(rawStringDto));
     }
 
@@ -131,10 +149,12 @@ public class ConfirmOperationIT {
         UpdateStatusOperationRequestDto updateStatusOperationFirstRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
         updateStatusOperationFirstRequestDto.setId(operationId);
+        updateStatusOperationFirstRequestDto.setStatus(Status.SUCCESS);
 
         UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
         updateStatusOperationSecondRequestDto.setId(operationId);
+        updateStatusOperationSecondRequestDto.setStatus(Status.SUCCESS);
 
         String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
         String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
@@ -142,8 +162,7 @@ public class ConfirmOperationIT {
 //        Act & Assert
         Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
 
-        Assertions.assertThrows(DuplicateOperationRequestException.class,
-                () -> webhookService.confirmOperation(secondRawStringDto));
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(secondRawStringDto));
     }
 
     @Test
@@ -155,12 +174,13 @@ public class ConfirmOperationIT {
                 .getUpdateStatusOperationRequestDto();
         updateStatusOperationFirstRequestDto.setTransactionId(transactionId);
         updateStatusOperationFirstRequestDto.setOperationType(OperationType.TRANSACTION.getValue());
+        updateStatusOperationFirstRequestDto.setStatus(Status.SUCCESS);
 
         UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
         updateStatusOperationSecondRequestDto.setTransactionId(transactionId);
         updateStatusOperationSecondRequestDto.setOperationType(OperationType.TRANSACTION.getValue());
-
+        updateStatusOperationSecondRequestDto.setStatus(Status.SUCCESS);
 
         String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
         String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
@@ -168,8 +188,7 @@ public class ConfirmOperationIT {
 //        Act & Assert
         Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
 
-        Assertions.assertThrows(DuplicateOperationRequestException.class,
-                () -> webhookService.confirmOperation(secondRawStringDto));
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(secondRawStringDto));
     }
 
     @Test
@@ -181,12 +200,13 @@ public class ConfirmOperationIT {
                 .getUpdateStatusOperationRequestDto();
         updateStatusOperationFirstRequestDto.setPaymentId(paymentId);
         updateStatusOperationFirstRequestDto.setOperationType(OperationType.PAYOUT.getValue());
+        updateStatusOperationFirstRequestDto.setStatus(Status.SUCCESS);
 
         UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
                 .getUpdateStatusOperationRequestDto();
         updateStatusOperationSecondRequestDto.setPaymentId(paymentId);
         updateStatusOperationSecondRequestDto.setOperationType(OperationType.PAYOUT.getValue());
-
+        updateStatusOperationSecondRequestDto.setStatus(Status.SUCCESS);
 
         String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
         String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
@@ -194,8 +214,7 @@ public class ConfirmOperationIT {
 //        Act & Assert
         Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
 
-        Assertions.assertThrows(DuplicateOperationRequestException.class,
-                () -> webhookService.confirmOperation(secondRawStringDto));
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(secondRawStringDto));
     }
 
     @Test
@@ -224,6 +243,30 @@ public class ConfirmOperationIT {
     }
 
     @Test
+    public void failureConfirmOperationOnDuplicateRequestWhenOperationStatusesAreTheSame() {
+//        Arrange
+        UUID operationId = UUID.randomUUID();
+
+        UpdateStatusOperationRequestDto updateStatusOperationFirstRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationFirstRequestDto.setId(operationId);
+        updateStatusOperationFirstRequestDto.setStatus(Status.SUCCESS);
+
+        UpdateStatusOperationRequestDto updateStatusOperationSecondRequestDto = WebhookServiceEntities
+                .getUpdateStatusOperationRequestDto();
+        updateStatusOperationSecondRequestDto.setId(operationId);
+        updateStatusOperationSecondRequestDto.setStatus(Status.SUCCESS);
+
+        String firstRawStringDto = objectMapper.writeValueAsString(updateStatusOperationFirstRequestDto);
+        String secondRawStringDto = objectMapper.writeValueAsString(updateStatusOperationSecondRequestDto);
+
+//        Act & Assert
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(firstRawStringDto));
+
+        Assertions.assertDoesNotThrow(() -> webhookService.confirmOperation(secondRawStringDto));
+    }
+
+    @Test
     public void failureOnUnknownOperationTypeRequest() {
 //        Arrange
         UpdateStatusOperationRequestDto updateStatusOperationRequestDto = WebhookServiceEntities
@@ -236,7 +279,7 @@ public class ConfirmOperationIT {
         String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
 
 //        Act & Assert
-        Assertions.assertThrows(UnknownOperationTypeException.class,
+        Assertions.assertThrows(UnknownOperationException.class,
                 () -> webhookService.confirmOperation(rawStringDto));
 
         Assertions.assertTrue(() -> unknownCallbackRepository.findById(operationId).isPresent());
@@ -261,6 +304,16 @@ public class ConfirmOperationIT {
         updateStatusOperationRequestDto.setId(null);
 
         String rawStringDto = objectMapper.writeValueAsString(updateStatusOperationRequestDto);
+
+//        Act & Assert
+        Assertions.assertThrows(ConstraintViolationException.class,
+                () -> webhookService.confirmOperation(rawStringDto));
+    }
+
+    @Test
+    public void failureOnNullDtoRequest() {
+//        Arrange
+        String rawStringDto = null;
 
 //        Act & Assert
         Assertions.assertThrows(ConstraintViolationException.class,

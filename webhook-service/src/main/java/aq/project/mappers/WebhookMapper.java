@@ -3,7 +3,6 @@ package aq.project.mappers;
 import aq.project.dto.Status;
 import aq.project.dto.UpdateStatusOperationRequestDto;
 import aq.project.entities.PaymentProviderCallback;
-import aq.project.entities.UnknownCallback;
 import aq.project.exceptions.UnknownOperationStatusException;
 import aq.project.kafka.events.WebhookEvent;
 import aq.project.kafka.events.WebhookEventStatus;
@@ -55,13 +54,6 @@ public interface WebhookMapper {
     default LocalDateTime toTimestamp() {
         return LocalDateTime.now();
     }
-
-    @Mapping(target = "id", source = "id")
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
-    @Mapping(target = "body", ignore = true)
-    @Mapping(target = "processed", ignore = true)
-    UnknownCallback toUnknownCallbackRepository(UpdateStatusOperationRequestDto dto);
 
     @Mapping(target = "id", source = "id")
     @Mapping(target = "createdAt", ignore = true)

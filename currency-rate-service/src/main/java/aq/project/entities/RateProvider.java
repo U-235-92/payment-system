@@ -21,8 +21,8 @@ public class RateProvider {
 
     @Id
     @NotBlank
-    @Size(max = 10)
-    @Column(name = "provider_code", length = 10, nullable = false)
+    @Size(max = 30)
+    @Column(name = "provider_code", length = 30, nullable = false)
     private String code;
 
     @NotNull

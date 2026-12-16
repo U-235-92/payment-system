@@ -490,7 +490,7 @@ services:
     image: postgres:18.3
     container_name: currency-rate-service-db
     ports:
-      - "5465:5432"
+      - "5425:5432"
     networks:
       - app-network
     volumes:

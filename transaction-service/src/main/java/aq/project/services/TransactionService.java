@@ -110,6 +110,8 @@ public class TransactionService {
     ) {
         UUID operationId = confirmTransactionRequestDto.getOperationId();
 
+        log.debug(">>>>> Received request to confirm transaction with operation id: [{}]", operationId);
+
         BigDecimal transactionAmount = confirmTransactionRequestDto.getAmount();
         BigDecimal walletConversionRate = confirmTransactionRequestDto.getWalletConversionRate();
         BigDecimal walletConvertedAmount = transactionAmount.multiply(walletConversionRate);
@@ -120,6 +122,14 @@ public class TransactionService {
                 .orElseThrow(() -> new EntityNotFoundException(String.format(
                         "Not found init transaction operation with id: [%s]", operationId)));
 
+        PaymentType currentPaymentType = initTransaction.getPaymentType();
+        PaymentType targetPaymentType = confirmTransactionRequestDto.getPaymentType();
+
+        if(!currentPaymentType.equals(targetPaymentType))
+            throw new UnexpectedPaymentTypeException(String.format(
+                    "Received request to confirm transaction with payment type: [%s], but expected: [%s]",
+                    targetPaymentType, currentPaymentType));
+
 //        Check if reserved amount >= current [converted + fee] amount of confirm request
         if(initTransaction.getAmount().compareTo(walletTotalAmount) < 0)
             throw new InsufficientAmountException(
@@ -128,17 +138,30 @@ public class TransactionService {
 
         UUID transactionId = initTransaction.getTransactionId();
 
-        Transaction newTransaction = transactionMapper.toTransaction(confirmTransactionRequestDto);
+//        Prevent duplicate send confirm transaction request into process
+//        In case if was received a duplicate request for confirm transaction by operation UUID
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseGet(() -> {
+                    log.debug(">>>>> No transaction found for transaction with id: [{}]. " +
+                            "Create a new transaction in [{}] state", transactionId, TransactionStatus.PENDING);
 
-        newTransaction.setId(transactionId);
-        newTransaction.setOperationId(operationId);
-        newTransaction.setTransactionStatus(TransactionStatus.PENDING);
-        newTransaction.setDescription(null);
-        newTransaction.setWalletAmount(walletTotalAmount);
+                    Transaction newTransaction = transactionMapper.toTransaction(confirmTransactionRequestDto);
 
-//        The next step of handle transaction will be on scheduler side.
+                    newTransaction.setId(transactionId);
+                    newTransaction.setOperationId(operationId);
+                    newTransaction.setTransactionStatus(TransactionStatus.PENDING);
+                    newTransaction.setDescription(null);
+                    newTransaction.setWalletAmount(walletTotalAmount);
+
+//        The next step of handle of transaction will be on scheduler side.
 //        See TransactionScheduler.schedulePendingTransaction() for details.
-        return transactionRepository.save(newTransaction).getId();
+                    return transactionRepository.save(newTransaction);
+                });
+
+        log.debug(">>>>> Finish confirm transaction in state: [{}] with operation id: [{}] and transaction id: [{}]",
+                transaction.getTransactionStatus(), operationId, transactionId);
+
+        return transaction.getId();
     }
 
     private UUID confirmTransactionRateLimiterFallback(
@@ -213,18 +236,34 @@ public class TransactionService {
     public void completeTransaction(
             Transaction transaction
     ) {
+        log.debug(">>>>> Received request for update transaction status with id: [{}] to: [{}]",
+                transaction.getId(), TransactionStatus.COMPLETED);
+
         transaction.completeTransaction();
 
         transactionRepository.save(transaction);
+
+        log.debug(">>>>> Update status of transaction with id: [{}] from [{}] to [{}]",
+                transaction.getId(), transaction.getTransactionStatus(), TransactionStatus.COMPLETED);
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void processingTransaction(
-            Transaction transaction
+            UUID transactionId
     ) {
-        transaction.processingTransaction();
+        log.debug(">>>>> Received request for update transaction status with id: [{}] to: [{}]",
+                transactionId, TransactionStatus.PROCESSING);
 
-        transactionRepository.save(transaction);
+        Transaction transaction = getTransaction(transactionId);
+
+        if(transaction.isPending()) {
+            transaction.processingTransaction();
+
+            transactionRepository.save(transaction);
+
+            log.debug(">>>>> Update status of transaction with id: [{}] from [{}] to [{}]",
+                    transactionId, TransactionStatus.PENDING, TransactionStatus.PROCESSING);
+        }
     }
 
     @RateLimiter(

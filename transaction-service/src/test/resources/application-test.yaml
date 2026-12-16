@@ -19,6 +19,9 @@ logging:
   level:
     org:
       hibernate: info
+    aq:
+      project:
+        services: debug
 
 resilience4j:
   ratelimiter:

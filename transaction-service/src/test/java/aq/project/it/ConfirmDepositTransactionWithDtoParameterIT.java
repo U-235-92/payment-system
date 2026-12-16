@@ -10,7 +10,9 @@ import aq.project.entities.InitTransaction;
 import aq.project.exceptions.EntityNotFoundException;
 import aq.project.exceptions.FallbackOperationException;
 import aq.project.exceptions.InsufficientAmountException;
+import aq.project.exceptions.UnexpectedPaymentTypeException;
 import aq.project.repositories.InitTransactionRepository;
+import aq.project.repositories.TransactionRepository;
 import aq.project.services.TransactionService;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import jakarta.validation.ConstraintViolationException;
@@ -57,6 +59,9 @@ public class ConfirmDepositTransactionWithDtoParameterIT {
 
     @Autowired
     private InitTransactionRepository initTransactionRepository;
+
+    @Autowired
+    private TransactionRepository transactionRepository;
 
     private static AdminClient adminClient;
 
@@ -113,6 +118,73 @@ public class ConfirmDepositTransactionWithDtoParameterIT {
 
 //        Act & Assert
         Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+    }
+
+    @Test
+    public void successOnDuplicateRequest() throws InterruptedException {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+        UUID transactionId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setTransactionId(transactionId);
+        initTransaction.setWalletId(walletId);
+        initTransaction.setPaymentType(PaymentType.DEPOSIT);
+
+        initTransactionRepository.put(initTransaction);
+
+        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
+                .getConfirmTransactionRequestDto();
+
+        confirmTransactionRequestDto.setOperationId(operationId);
+        confirmTransactionRequestDto.setWalletId(walletId);
+        confirmTransactionRequestDto.setTargetWalletId(null);
+        confirmTransactionRequestDto.setTargetWalletConversionRate(null);
+        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
+        confirmTransactionRequestDto.setPaymentType(PaymentType.DEPOSIT);
+
+//        Act & Assert
+        Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+
+        Assertions.assertDoesNotThrow(() -> transactionRepository.findById(transactionId).get().isPending());
+
+        Thread.sleep(10000);
+
+        Assertions.assertDoesNotThrow(() -> transactionService.confirmTransaction(confirmTransactionRequestDto));
+
+        Assertions.assertDoesNotThrow(() -> transactionRepository.findById(transactionId).get().isProcessing());
+    }
+
+    @Test
+    public void failureOnUnexpectedPaymentType() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID operationId = UUID.randomUUID();
+
+        InitTransaction initTransaction = TransactionServiceEntities.getInitTransaction();
+
+        initTransaction.setId(operationId);
+        initTransaction.setWalletId(walletId);
+        initTransaction.setPaymentType(PaymentType.DEPOSIT);
+
+        initTransactionRepository.put(initTransaction);
+
+        ConfirmTransactionRequestDto confirmTransactionRequestDto = TransactionServiceEntities
+                .getConfirmTransactionRequestDto();
+
+        confirmTransactionRequestDto.setOperationId(operationId);
+        confirmTransactionRequestDto.setWalletId(walletId);
+        confirmTransactionRequestDto.setTargetWalletId(null);
+        confirmTransactionRequestDto.setTargetWalletConversionRate(null);
+        confirmTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
+        confirmTransactionRequestDto.setPaymentType(PaymentType.WITHDRAWAL);
+
+//        Act & Assert
+        Assertions.assertThrows(UnexpectedPaymentTypeException.class,
+                () -> transactionService.confirmTransaction(confirmTransactionRequestDto));
     }
 
     @Test

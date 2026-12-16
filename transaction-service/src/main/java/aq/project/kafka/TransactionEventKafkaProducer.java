@@ -69,7 +69,7 @@ public class TransactionEventKafkaProducer {
             UUID transactionId = transaction.getId();
 
             if(exception == null) {
-                transactionService.processingTransaction(transaction);
+                transactionService.processingTransaction(transactionId);
 
                 long offset = result.getRecordMetadata().offset();
 

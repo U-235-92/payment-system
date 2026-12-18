@@ -316,9 +316,113 @@ paths:
                 $ref: "#/components/schemas/ProblemDetail"
           description: Returns ProblemDetail if any 5xx server error was occurred
 
+  /api/v1/wallet/reservation/reserve:
+    post:
+      security:
+        - BearerAuth: [ ]
+      operationId: reserveAmount
+      tags:
+        - Reservation
+      summary: Reserve amount of wallet balance
+      parameters:
+        - name: x-trace-id
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Identifier of open telemetry trace
+        - name: Authorization
+          in: header
+          required: false
+          schema:
+            type: string
+          description: OAuth 2.0 JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReserveReservationRequestDto"
+              description: Represents data for reserve amount of wallet's balance
+      responses:
+        200:
+          content:
+            application/json:
+              schema:
+                type: string
+                format: uuid
+          description: Return operation UUID
+        400:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
+        401:
+          description: Error occurred if received unauthorized request
+        500:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
+
+  /api/v1/wallet/reservation/release:
+    post:
+      security:
+        - BearerAuth: [ ]
+      operationId: releaseReservation
+      tags:
+        - Reservation
+      summary: Release reserved amount for specified wallet UUID and operation UUID
+      parameters:
+        - name: x-trace-id
+          in: header
+          required: false
+          schema:
+            type: string
+          description: Identifier of open telemetry trace
+        - name: Authorization
+          in: header
+          required: false
+          schema:
+            type: string
+          description: OAuth 2.0 JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReleaseReservationRequestDto"
+              description: Represents data for release reserved amount of wallet's balance
+      responses:
+        200:
+          content:
+            application/json:
+              schema:
+                type: string
+                format: uuid
+          description: Return operation UUID
+        400:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 4xx client error was occurred
+        401:
+          description: Error occurred if received unauthorized request
+        500:
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
+          description: Returns ProblemDetail if any 5xx server error was occurred
+
 tags:
   - name: Wallet
     description: Describes operations with wallets
+  - name: Reservation
+    description: Describes operations with wallet sufficient reservations
 
 components:
   securitySchemes:
@@ -490,6 +594,44 @@ components:
           type: string
           pattern: '[A-Z]{3}'
           description: Valid currency code
+
+    ReserveReservationRequestDto:
+      type: object
+      x-class-extra-annotation: "@lombok.Builder"
+      required: [ wallet_id, operation_id, amount, currency_code ]
+      properties:
+        wallet_id:
+          type: string
+          format: uuid
+          description: UUID of wallet
+        operation_id:
+          type: string
+          format: uuid
+          description: UUID of operation
+        amount:
+          type: number
+          format: decimal
+          minimum: 0.01
+          description: Reserved amount of wallet's balance
+          x-extra-annotation: "@jakarta.validation.constraints.Positive"
+        currency_code:
+          type: string
+          pattern: '[A-Z]{3}'
+          description: Valid currency code
+
+    ReleaseReservationRequestDto:
+      type: object
+      x-class-extra-annotation: "@lombok.Builder"
+      required: [ wallet_id, operation_id ]
+      properties:
+        wallet_id:
+          type: string
+          format: uuid
+          description: UUID of wallet
+        operation_id:
+          type: string
+          format: uuid
+          description: UUID of operation
 
     WalletStatus:
       enum: [ ACTIVE, BLOCKED ]

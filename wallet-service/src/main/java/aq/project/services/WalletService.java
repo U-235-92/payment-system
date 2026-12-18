@@ -4,13 +4,14 @@ import aq.project.dto.*;
 import aq.project.entities.Wallet;
 import aq.project.entities.WalletOperation;
 import aq.project.exceptions.EntityNotFoundException;
-import aq.project.exceptions.InsufficientAmountException;
+import aq.project.exceptions.WalletBalanceExceededException;
 import aq.project.exceptions.WalletBlockedException;
 import aq.project.mappers.OperationMapper;
 import aq.project.mappers.WalletMapper;
 import aq.project.repositories.WalletOperationRepository;
 import aq.project.repositories.WalletRepository;
 import aq.project.utils.resilence.Fallback;
+import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,8 @@ public class WalletService {
     private final OperationMapper operationMapper = OperationMapper.INSTANCE;
 
     private final WalletRepository walletRepository;
+
+    private final ReservationService reservationService;
 
     private final WalletOperationRepository walletOperationRepository;
 
@@ -62,7 +65,7 @@ public class WalletService {
 
     private UUID createWalletFallback(
             CreateWalletRequestDto createWalletRequestDto,
-            Exception exception
+            RequestNotPermitted exception
     ) {
         String action = "create-wallet";
         UUID userId = createWalletRequestDto.getUserId();
@@ -93,11 +96,8 @@ public class WalletService {
 
     private WalletInfoResponseDto getWalletInfoFallback(
             UUID walletId,
-            Exception exception
-    ) throws Exception {
-        if(exception instanceof EntityNotFoundException)
-            throw exception;
-
+            RequestNotPermitted exception
+    ) {
         String action = "get-wallet-info";
 
         String exceptionClass = exception.getClass().getSimpleName();
@@ -126,11 +126,8 @@ public class WalletService {
 
     private String getWalletCurrencyCodeFallback(
             UUID walletId,
-            Exception exception
-    ) throws Exception {
-        if(exception instanceof EntityNotFoundException)
-            throw exception;
-
+            RequestNotPermitted exception
+    ) {
         String action = "get-wallet-currency-code";
 
         String exceptionClass = exception.getClass().getSimpleName();
@@ -198,12 +195,8 @@ public class WalletService {
 
     private UUID depositWalletFallback(
             DepositWalletRequestDto depositWalletRequestDto,
-            Exception exception
-    ) throws Exception {
-        if(exception instanceof IllegalStateException
-                || exception instanceof EntityNotFoundException)
-            throw exception;
-
+            RequestNotPermitted exception
+    ) {
         String action = "deposit-wallet";
 
         String exceptionClass = exception.getClass().getSimpleName();
@@ -226,9 +219,9 @@ public class WalletService {
     public UUID withdrawalWallet(
             WithdrawalWalletRequestDto withdrawalWalletRequestDto
     ) {
-        UUID walletOperationId = withdrawalWalletRequestDto.getOperationId();
+        UUID operationId = withdrawalWalletRequestDto.getOperationId();
 
-        Optional<WalletOperation> walletOperationOptional = walletOperationRepository.findById(walletOperationId);
+        Optional<WalletOperation> walletOperationOptional = walletOperationRepository.findById(operationId);
 
 //        Prevent handle of duplicate request (idempotent operation)
         if(walletOperationOptional.isPresent())
@@ -251,7 +244,11 @@ public class WalletService {
         if(wallet.isBlocked())
             onBlockedWallet(walletId, "withdrawal");
 
-        BigDecimal amount = withdrawalWalletRequestDto.getAmount();
+        BigDecimal walletBalance = wallet.getBalance();
+        BigDecimal requestAmount = withdrawalWalletRequestDto.getAmount();
+        BigDecimal reservedAmount = reservationService.getReservedAmount(operationId);
+
+        reservationService.assertAmountNotExceededReserved(requestAmount, reservedAmount);
 
         log.debug(">>>>> Current balance of wallet: [{} {}] before withdrawal",
                 wallet.getBalance(), wallet.getWalletType().getCurrencyCode());
@@ -261,29 +258,27 @@ public class WalletService {
 
         log.debug(">>>>> Attempt to withdrawal wallet with id: [{}]", walletId);
 
-        if(wallet.isBalanceExceedAmount(amount)) {
-            wallet.debit(amount);
+        if(walletBalance.compareTo(requestAmount) >= 0) {
+            wallet.debit(requestAmount);
 
             log.debug(">>>>> Current balance of wallet: [{} {}] after withdrawal",
                     wallet.getBalance(), wallet.getWalletType().getCurrencyCode());
 
+            reservationService.commitWalletReservation(operationId);
+
             return wallet.getId();
 
         } else {
-            throw new InsufficientAmountException(
+            throw new WalletBalanceExceededException(
                     String.format("Amount of withdrawal operation: [%s %s] is exceeded current balance of wallet",
-                            amount, withdrawalWalletRequestDto.getCurrencyCode()));
+                            requestAmount, withdrawalWalletRequestDto.getCurrencyCode()));
         }
     }
 
     private UUID withdrawalWalletFallback(
             WithdrawalWalletRequestDto withdrawalWalletRequestDto,
-            Exception exception
-    ) throws Exception {
-        if(exception instanceof InsufficientAmountException
-                || exception instanceof EntityNotFoundException)
-            throw exception;
-
+            RequestNotPermitted exception
+    ) {
         String action = "withdrawal-wallet";
 
         String exceptionClass = exception.getClass().getSimpleName();
@@ -306,9 +301,9 @@ public class WalletService {
     public List<UUID> transferWallet(
             TransferWalletRequestDto transferWalletRequestDto
     ) {
-        UUID walletOperationId = transferWalletRequestDto.getOperationId();
+        UUID operationId = transferWalletRequestDto.getOperationId();
 
-        Optional<WalletOperation> walletOperationOptional = walletOperationRepository.findById(walletOperationId);
+        Optional<WalletOperation> walletOperationOptional = walletOperationRepository.findById(operationId);
 
 //        Prevent handle of duplicate request (idempotent operation)
         if(walletOperationOptional.isPresent())
@@ -339,12 +334,18 @@ public class WalletService {
         if(targetWallet.isBlocked())
             onBlockedWallet(targetWalletId, "transfer");
 
-        BigDecimal totalAmount = transferWalletRequestDto.getTotalAmount();
-        BigDecimal transferAmount = transferWalletRequestDto.getTransferAmount();
+        BigDecimal sourceWalletBalance = sourceWallet.getBalance();
+        BigDecimal requestTotalAmount = transferWalletRequestDto.getTotalAmount();
+        BigDecimal requestTransferAmount = transferWalletRequestDto.getTransferAmount();
+        BigDecimal reservedAmount = reservationService.getReservedAmount(operationId);
 
-        if(sourceWallet.isBalanceExceedAmount(totalAmount)) {
-            sourceWallet.debit(totalAmount);
-            targetWallet.credit(transferAmount);
+        reservationService.assertAmountNotExceededReserved(requestTotalAmount, reservedAmount);
+
+        if(sourceWalletBalance.compareTo(requestTotalAmount) >= 0) {
+            sourceWallet.debit(requestTotalAmount);
+            targetWallet.credit(requestTransferAmount);
+
+            reservationService.commitWalletReservation(operationId);
 
             log.info("Success transfer sufficient from wallet with id: [{}] to wallet with id: [{}]",
                     sourceWalletId, targetWalletId);
@@ -352,20 +353,16 @@ public class WalletService {
             return List.of(sourceWalletId, targetWalletId);
 
         } else {
-            throw new InsufficientAmountException(
+            throw new WalletBalanceExceededException(
                     String.format("Amount of transfer operation: [%s %s] is exceeded current balance of source wallet",
-                            totalAmount, transferWalletRequestDto.getCurrencyCode()));
+                            requestTotalAmount, transferWalletRequestDto.getCurrencyCode()));
         }
     }
 
     private List<UUID> transferWalletFallback(
             TransferWalletRequestDto transferWalletRequestDto,
-            Exception exception
-    ) throws Exception {
-        if(exception instanceof InsufficientAmountException
-                || exception instanceof EntityNotFoundException)
-            throw exception;
-
+            RequestNotPermitted exception
+    ) {
         String action = "transfer-wallet";
 
         String exceptionClass = exception.getClass().getSimpleName();

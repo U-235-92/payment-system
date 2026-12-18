@@ -15,6 +15,8 @@ import org.springframework.security.config.annotation.web.configurers.CsrfConfig
 import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
 
+import static aq.project.controller.ReservationRestControllerApi.PATH_RELEASE_RESERVATION;
+import static aq.project.controller.ReservationRestControllerApi.PATH_RESERVE_AMOUNT;
 import static aq.project.controller.WalletRestControllerApi.*;
 
 @Configuration
@@ -50,7 +52,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, PATH_GET_WALLET_CURRENCY.replace("{id}", "*")).authenticated()
                         .requestMatchers(HttpMethod.POST, PATH_DEPOSIT_WALLET).authenticated()
                         .requestMatchers(HttpMethod.POST, PATH_WITHDRAWAL_WALLET).authenticated()
-                        .requestMatchers(HttpMethod.POST, PATH_TRANSFER_WALLET).authenticated())
+                        .requestMatchers(HttpMethod.POST, PATH_TRANSFER_WALLET).authenticated()
+                        .requestMatchers(HttpMethod.POST, PATH_RELEASE_RESERVATION).authenticated()
+                        .requestMatchers(HttpMethod.POST, PATH_RESERVE_AMOUNT).authenticated())
                 .build();
     }
 

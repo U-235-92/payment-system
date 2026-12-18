@@ -78,3 +78,18 @@ resilience4j:
       transfer-wallet-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 100
+
+      reserve-reservation-rate-limiter:
+        limit-refresh-period: 1s
+        limit-for-period: 100
+
+      release-reservation-rate-limiter:
+        limit-refresh-period: 1s
+        limit-for-period: 100
+
+app:
+  reservation:
+    expiration-duration: 15m
+
+  schedule:
+    expired-reservation-task: 5s

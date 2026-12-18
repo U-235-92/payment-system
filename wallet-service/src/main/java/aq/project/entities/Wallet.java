@@ -2,7 +2,10 @@ package aq.project.entities;
 
 import aq.project.dto.WalletStatus;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -66,9 +69,5 @@ public class Wallet extends AbstractEntity {
 
     public boolean isBlocked() {
         return walletStatus == WalletStatus.BLOCKED;
-    }
-
-    public boolean isBalanceExceedAmount(BigDecimal amount) {
-        return amount != null && balance.compareTo(amount) >= 0;
     }
 }

@@ -1,6 +1,8 @@
 package aq.project._utils.entities;
 
 import aq.project.dto.*;
+import aq.project.entities.Wallet;
+import aq.project.entities.WalletType;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 
@@ -9,6 +11,23 @@ import java.util.UUID;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public abstract class WalletServiceEntities {
+
+    public static Wallet getWallet() {
+        WalletType walletType =  WalletType.builder()
+                .currencyCode("RUB")
+                .userType(WalletUserType.PERSONAL.getValue())
+                .creator("Creator")
+                .modifier("Modifier")
+                .build();
+
+        return Wallet.builder()
+                .userId(UUID.randomUUID())
+                .name("Name")
+                .balance(BigDecimal.valueOf(100))
+                .walletStatus(WalletStatus.ACTIVE)
+                .walletType(walletType)
+                .build();
+    }
 
     public static CreateWalletRequestDto getCreateWalletRequestDto() {
         return CreateWalletRequestDto.builder()

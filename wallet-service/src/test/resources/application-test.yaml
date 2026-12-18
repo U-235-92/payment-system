@@ -19,6 +19,9 @@ logging:
   level:
     org:
       hibernate: info
+    aq:
+      project:
+        services: debug
 
 resilience4j:
   ratelimiter:
@@ -44,5 +47,13 @@ resilience4j:
         limit-for-period: 1
 
       transfer-wallet-rate-limiter:
+        limit-refresh-period: 1s
+        limit-for-period: 1
+
+      reserve-reservation-rate-limiter:
+        limit-refresh-period: 1s
+        limit-for-period: 1
+
+      release-reservation-rate-limiter:
         limit-refresh-period: 1s
         limit-for-period: 1

@@ -2,9 +2,13 @@ package aq.project.test.web;
 
 import aq.project._utils.ContainerPropertiesConfigurer;
 import aq.project._utils.Containers;
+import aq.project._utils.entities.ReservationServiceEntities;
 import aq.project._utils.entities.WalletServiceEntities;
 import aq.project.dto.CreateWalletRequestDto;
 import aq.project.dto.TransferWalletRequestDto;
+import aq.project.entities.ReservationStatus;
+import aq.project.entities.WalletReservation;
+import aq.project.repositories.WalletReservationRepository;
 import aq.project.services.WalletService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +27,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 
 import static aq.project.controller.WalletRestControllerApi.PATH_TRANSFER_WALLET;
@@ -48,6 +53,9 @@ public class TransferWalletWT {
     @Autowired
     private WalletService walletService;
 
+    @Autowired
+    private WalletReservationRepository walletReservationRepository;
+
     @DynamicPropertySource
     static void setUpContainerProperties(DynamicPropertyRegistry registry) {
         ContainerPropertiesConfigurer
@@ -62,22 +70,36 @@ public class TransferWalletWT {
         String xTraceIdValue = UUID.randomUUID().toString();
 
         CreateWalletRequestDto createWalletRequestDto = WalletServiceEntities.getCreateWalletRequestDto();
+        createWalletRequestDto.setCurrencyCode("RUB");
+        createWalletRequestDto.setBalance(BigDecimal.valueOf(80.00));
 
-        createWalletRequestDto.setBalance(BigDecimal.valueOf(80));
-
-        UUID walletId = walletService.createWallet(createWalletRequestDto);
+        UUID sourceWalletId = walletService.createWallet(createWalletRequestDto);
 
         createWalletRequestDto = WalletServiceEntities.getCreateWalletRequestDto();
-
-        createWalletRequestDto.setBalance(BigDecimal.valueOf(50));
+        createWalletRequestDto.setCurrencyCode("RUB");
+        createWalletRequestDto.setBalance(BigDecimal.valueOf(50.00));
 
         UUID targetWalletId = walletService.createWallet(createWalletRequestDto);
 
-        TransferWalletRequestDto transferWalletRequestDto = WalletServiceEntities.getTransferWalletRequestDto();
+        UUID operationId = UUID.randomUUID();
 
-        transferWalletRequestDto.setAmount(BigDecimal.valueOf(30));
-        transferWalletRequestDto.setTargetAmount(BigDecimal.valueOf(30));
-        transferWalletRequestDto.setSourceWalletId(walletId);
+        BigDecimal transferAmount = BigDecimal.valueOf(30.00);
+
+        WalletReservation walletReservation = ReservationServiceEntities.getWalletReservation();
+        walletReservation.setId(operationId);
+        walletReservation.setWalletId(sourceWalletId);
+        walletReservation.setAmount(transferAmount);
+        walletReservation.setCurrencyCode("RUB");
+        walletReservation.setStatus(ReservationStatus.ACTIVE);
+        walletReservation.setExpiresAt(OffsetDateTime.now().plusDays(1));
+
+        walletReservationRepository.save(walletReservation);
+
+        TransferWalletRequestDto transferWalletRequestDto = WalletServiceEntities.getTransferWalletRequestDto();
+        transferWalletRequestDto.setOperationId(operationId);
+        transferWalletRequestDto.setTransferAmount(transferAmount);
+        transferWalletRequestDto.setTotalAmount(transferAmount);
+        transferWalletRequestDto.setSourceWalletId(sourceWalletId);
         transferWalletRequestDto.setTargetWalletId(targetWalletId);
 
         String json = objectMapper.writeValueAsString(transferWalletRequestDto);
@@ -97,22 +119,36 @@ public class TransferWalletWT {
         String xTraceIdValue = UUID.randomUUID().toString();
 
         CreateWalletRequestDto createWalletRequestDto = WalletServiceEntities.getCreateWalletRequestDto();
+        createWalletRequestDto.setCurrencyCode("RUB");
+        createWalletRequestDto.setBalance(BigDecimal.valueOf(80.00));
 
-        createWalletRequestDto.setBalance(BigDecimal.valueOf(80));
-
-        UUID walletId = walletService.createWallet(createWalletRequestDto);
+        UUID sourceWalletId = walletService.createWallet(createWalletRequestDto);
 
         createWalletRequestDto = WalletServiceEntities.getCreateWalletRequestDto();
-
-        createWalletRequestDto.setBalance(BigDecimal.valueOf(50));
+        createWalletRequestDto.setCurrencyCode("RUB");
+        createWalletRequestDto.setBalance(BigDecimal.valueOf(50.00));
 
         UUID targetWalletId = walletService.createWallet(createWalletRequestDto);
 
-        TransferWalletRequestDto transferWalletRequestDto = WalletServiceEntities.getTransferWalletRequestDto();
+        UUID operationId = UUID.randomUUID();
 
-        transferWalletRequestDto.setAmount(BigDecimal.valueOf(30));
-        transferWalletRequestDto.setTargetAmount(BigDecimal.valueOf(30));
-        transferWalletRequestDto.setSourceWalletId(walletId);
+        BigDecimal transferAmount = BigDecimal.valueOf(30.00);
+
+        WalletReservation walletReservation = ReservationServiceEntities.getWalletReservation();
+        walletReservation.setId(operationId);
+        walletReservation.setWalletId(sourceWalletId);
+        walletReservation.setAmount(transferAmount);
+        walletReservation.setCurrencyCode("RUB");
+        walletReservation.setStatus(ReservationStatus.ACTIVE);
+        walletReservation.setExpiresAt(OffsetDateTime.now().plusDays(1));
+
+        walletReservationRepository.save(walletReservation);
+
+        TransferWalletRequestDto transferWalletRequestDto = WalletServiceEntities.getTransferWalletRequestDto();
+        transferWalletRequestDto.setOperationId(operationId);
+        transferWalletRequestDto.setTransferAmount(transferAmount);
+        transferWalletRequestDto.setTotalAmount(transferAmount);
+        transferWalletRequestDto.setSourceWalletId(sourceWalletId);
         transferWalletRequestDto.setTargetWalletId(targetWalletId);
 
         String json = objectMapper.writeValueAsString(transferWalletRequestDto);

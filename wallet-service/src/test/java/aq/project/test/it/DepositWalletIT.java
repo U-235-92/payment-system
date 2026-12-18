@@ -8,6 +8,7 @@ import aq.project.dto.CreateWalletRequestDto;
 import aq.project.dto.DepositWalletRequestDto;
 import aq.project.dto.WalletStatus;
 import aq.project.exceptions.FallbackOperationException;
+import aq.project.exceptions.WalletBlockedException;
 import aq.project.repositories.WalletRepository;
 import aq.project.services.WalletService;
 import jakarta.validation.ConstraintViolationException;
@@ -110,7 +111,7 @@ public class DepositWalletIT {
         depositWalletRequestDto.setWalletId(walletId);
 
 //        Act & Assert
-        Assertions.assertThrows(IllegalStateException.class,
+        Assertions.assertThrows(WalletBlockedException.class,
                 () -> walletService.depositWallet(depositWalletRequestDto));
     }
 

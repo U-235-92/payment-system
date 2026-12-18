@@ -1,10 +1,7 @@
 package aq.project.controllers.handlers;
 
 import aq.project.dto.ProblemDetail;
-import aq.project.exceptions.EntityNotFoundException;
-import aq.project.exceptions.FallbackOperationException;
-import aq.project.exceptions.InsufficientAmountException;
-import aq.project.exceptions.WalletBlockedException;
+import aq.project.exceptions.*;
 import aq.project.utils.logging.ControllerExceptionLogger;
 import aq.project.utils.rest_controller_error_handle.ErrorResponseEntityFactory;
 import aq.project.utils.telemetry.TraceContext;
@@ -18,7 +15,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 @RequiredArgsConstructor
-public class WalletServiceRestControllerExceptionHandler {
+public class CommonRestControllerExceptionHandler {
 
     private final TraceContext traceContext;
 
@@ -117,6 +114,106 @@ public class WalletServiceRestControllerExceptionHandler {
         String exceptionMessage = e.getMessage();
         String path = request.getRequestURI();
         String code = "SERVICE_CALL_LIMIT_EXCEEDED";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
+    }
+
+    @ExceptionHandler(ReservationAmountExceededException.class)
+    public ResponseEntity<ProblemDetail> onReservationAmountExceededException(
+            HttpServletRequest request,
+            ReservationAmountExceededException e
+    ) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        controllerExceptionLogger.logException(e, status);
+
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "RESERVED_AMOUNT_EXCEEDED";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
+    }
+
+    @ExceptionHandler(ReservationExpiredException.class)
+    public ResponseEntity<ProblemDetail> onReservationExpiredException(
+            HttpServletRequest request,
+            ReservationExpiredException e
+    ) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        controllerExceptionLogger.logException(e, status);
+
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "RESERVATION_EXPIRED";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
+    }
+
+    @ExceptionHandler(ReservationStatusInvalidException.class)
+    public ResponseEntity<ProblemDetail> onReservationStatusInvalidException(
+            HttpServletRequest request,
+            ReservationStatusInvalidException e
+    ) {
+        HttpStatus status = HttpStatus.CONFLICT;
+
+        controllerExceptionLogger.logException(e, status);
+
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "RESERVATION_STATUS_CONFLICT";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
+    }
+
+    @ExceptionHandler(InvalidCurrencyCodeException.class)
+    public ResponseEntity<ProblemDetail> onInvalidCurrencyCodeException(
+            HttpServletRequest request,
+            InvalidCurrencyCodeException e
+    ) {
+        HttpStatus status = HttpStatus.CONFLICT;
+
+        controllerExceptionLogger.logException(e, status);
+
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "INVALID_CURRENCY_CODE";
+
+        ProblemDetail problemDetail = getProblemDetail(
+                status.value(), exceptionClass, exceptionMessage, code, path);
+
+        return ErrorResponseEntityFactory.getErrorResponseEntity(problemDetail, status);
+    }
+
+    @ExceptionHandler(WalletBalanceExceededException.class)
+    public ResponseEntity<ProblemDetail> onExceededAmountException(
+            HttpServletRequest request,
+            WalletBalanceExceededException e
+    ) {
+        HttpStatus status = HttpStatus.BAD_REQUEST;
+
+        controllerExceptionLogger.logException(e, status);
+
+        String exceptionClass =  e.getClass().getSimpleName();
+        String exceptionMessage = e.getMessage();
+        String path = request.getRequestURI();
+        String code = "WALLET_BALANCE_EXCEEDED";
 
         ProblemDetail problemDetail = getProblemDetail(
                 status.value(), exceptionClass, exceptionMessage, code, path);

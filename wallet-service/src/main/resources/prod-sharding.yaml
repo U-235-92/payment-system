@@ -42,6 +42,14 @@ rules:
             shardingColumn: wallet_id
             shardingAlgorithmName: fk_shard_alg_by_hash_wallet_id
 
+#       WALLET_RESERVATIONS table
+      wallet_reservations:
+        actualDataNodes: datasource_${0..1}.wallet_reservations
+        databaseStrategy:
+          standard:
+            shardingColumn: wallet_id
+            shardingAlgorithmName: fk_shard_alg_by_hash_wallet_id
+
 #       UTILS
     keyGenerators:
       uuid_generator:
@@ -61,6 +69,7 @@ rules:
     bindingTables:
       - wallets
       - wallet_operations
+      - wallet_reservations
 
 # TRANSACTIONS
 transaction:

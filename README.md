@@ -1,18 +1,26 @@
 # Payment system - учебный проект
 ___
 ## Краткое описание
-Учебный проект, предстовляющий эмулятор работы платежной системы. Позволяет: регистрировать новых пользователей, 
+Учебный проект, представляющий эмулятор работы платежной системы. Позволяет: регистрировать новых пользователей, 
 изменять существующих, вести историю изменений, производить вход, создавать кошельки, осуществлять переводы, выводы и 
 пополнения средств, а также уведомлять пользователей.
 <br><br>
 Создано в рамках онлайн-школы [PROSELYTE](https://education.proselyte.net/school/courses). Учебный руководитель: [Евгений Сулейманов](https://github.com/proselytear).
 ___
-## Оглавление <a id="tableofcontent"></a>
+## Оглавление <a id="table_of_content"></a>
 * [Используемые технологии](#cyberchrome)
 * [Архитектура](#architecture)
-  *  [UML-диаграммы](#uml)
-  *  [C4-диаграммы](#c4boom)
+  *  [Диаграммы](#diagrams)
 * [Состав сервисов](#services)
+  * [Краткое описание компонентов системы](#components_short_description)
+  * [individuals-api](#individuals_api_service)
+  * [person-service](#person_service)
+  * [currency-rate-service](#currency_rate_service)
+  * [transaction-service](#transaction_service)
+  * [wallet-service](#wallet_service)
+  * [payment-service](#payment_service)
+  * [fake-payment-provider-service](#fake_payment_provider_service)
+  * [webhook-service](#webhook_service)
 * [API](#api)
 * [Конфигурация](#configuration)
 * [Сборка](#build)
@@ -26,7 +34,7 @@ ___
 ___
 ## Используемые технологии <a id="cyberchrome"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 |Технология|Название|
 |------|----------|
@@ -53,25 +61,28 @@ ___
 ___
 ## Архитектура <a id="architecture"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
-### UML-диаграммы <a id="uml"></a> 
-|Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|
-|------|----------------------|------|
-|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/module-7/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-1)|
-|#2|[person-service](https://github.com/U-235-92/payment-system/tree/module-7/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-2)|
-|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/module-7/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/module-7/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-3)|
-|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/module-7/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-4)|
-|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/module-7/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-5)|
-|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/module-7/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-6)|
-|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/module-7/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-7)|
-
-### C4-диаграммы <a id="c4boom"></a>
+### Диаграммы <a id="diagrams"></a>
+#### Диаграммы системы (C4)
 Раздел в процессе разработки
+
+#### Диаграммы модулей (C4 / UML)
+|Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|C4-диаграммы модуля|
+|------|----------------------|------|-------------------|
+|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/module-7/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/module-7/_diagrams/module-1/component-diagram.puml)|
+|#2|[person-service](https://github.com/U-235-92/payment-system/tree/module-7/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-2)||
+|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/module-7/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/module-7/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-3)||
+|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/module-7/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-4)||
+|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/module-7/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-5)||
+|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/module-7/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-6)||
+|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/module-7/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-7)||
 ___
 ## Состав сервисов <a id="services"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
+
+### Краткое описание компонентов системы <a id="components_short_description"></a>
 
 |Сервис|Порт|Краткое описание|
 |------|----|----------------|
@@ -91,10 +102,34 @@ ___
 |payment-service|8087|Хранение доступных методов оплаты, отправка запросов на создание платежей и выплат эмулятору внешнего платежного провайдера|
 |webhook-service|8088|Прием вебхук-уведомлений от эмулятора внешнего платежного провайдера, проверка подписи, публикация событий|
 |notification-service|8089|Отправка уведомлений пользователям, а также писем о регистрации|
+
+### individuals-api <a id="individuals_api_service"></a>
+Раздел в процессе разработки
+
+### person-service <a id="person_service"></a>
+Раздел в процессе разработки
+
+### currency-rate-service <a id="currency_rate_service"></a>
+Раздел в процессе разработки
+
+### transaction-service <a id="transaction_service"></a>
+Раздел в процессе разработки
+
+### wallet-service <a id="wallet_service"></a>
+Раздел в процессе разработки
+
+### payment-service <a id="payment_service"></a>
+Раздел в процессе разработки
+
+### fake-payment-provider-service <a id="fake_payment_provider_service"></a>
+Раздел в процессе разработки
+
+### webhook-service <a id="webhook_service"></a>
+Раздел в процессе разработки
 ___
 ## API <a id="api"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 ### currency-rate-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
@@ -104,6 +139,7 @@ ___
 |/api/v1/currency-rate/get-rate-providers|GET|Токен доступа|Ответ со списком поставщиков курсов валют|Получение списка поставщиков курсов валют|
 |/api/v1/currency-rate/get-currency-info/{code}|GET|Трехбуквенный код валюты, токен доступа|Ответ с информацией о заданной валюте|Получение актуальной информации по заданному коду валюты|
 |/api/v1/currency-rate/get-rate-provider-info/{code}|GET|Код поставщика курсов валют, токен доступа|Ответ с информацией о заданном поставщике курсов валют|Получение актуальной информации по заданному коду поставщика курсов валют|
+
 ### fake-payment-provider-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -113,6 +149,7 @@ ___
 |/api/v1/payouts/create|POST|Запрос на создание выплаты, данные базовой авторизации мерчанта|Ответ с информацией о созданной выплате|Создание новой выплаты|
 |/api/v1/payouts/list-on-period|GET|Диапазон дат создания выплат (необязательно), данные базовой авторизации мерчанта|Ответ со списком информации о выплатах за заданный период|Получение списка выплат, опционально отфильтрованных по дате создания|
 |/api/v1/payouts/info/{id}|GET|UUID выплаты, данные базовой авторизации мерчанта|Ответ с информацией о заданной выплате|Получение информации о выплате по ее UUID|
+
 ### individuals-api
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -133,11 +170,13 @@ ___
 |/api/v1/currency-rate/get-currency-info/{code}|GET|Трехбуквенный код валюты, токен доступа|Ответ с информацией о заданной валюте|Получение актуальной информации по заданному коду валюты|
 |/api/v1/currency-rate/get-rate-provider-info/{code}|GET|Код поставщика валют, токен доступа|Ответ с информацией о заданной провайдере курсов валют|Получение актуальной информации по заданному коду провайдера валют|
 |/api/v1/payment/get-payment-methods/{currencyCode}/{countryCode}|GET|Код валюты, код страны, токен доступа|Ответ со списком информации о спосабах доступных платежных методов |Получение списка доступных платежных методов по заданному коду валюты и коду страны|
+
 ### payment-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
 |/api/v1/payment/get-payment-methods/{currencyCode}/{countryCode}|GET|Код валюты, код страны, токен доступа|Ответ со списком информации о спосабах доступных платежных методов|Получение списка доступных платежных методов по заданному коду валюты и коду страны|
 |/api/v1/payment/create-payment|POST|Запрос на создание платежа, токен доступа|Ответ с результатом создания платежа|Создание нового платежа|
+
 ### person-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -147,6 +186,7 @@ ___
 |/api/v1/person/update-person|PATCH|Запрос на обновление данных пользователя, токен доступа|Ответ со статусом 200 ОК в случае успешного обновления|Обновление данных пользователя|
 |/api/v1/person/undo-update-person|POST|Запрос на отмену обновления данных пользователя, токен доступа|Ответ со статусом 200 ОК в случае успешной отмены|Отмена ранее выполненного обновления данных пользователя|
 |/api/v1/person/get-person-info/{personKeycloakId}|GET|UUID пользователя (Keycloak ID), токен доступа|Ответ с актуальной информацией о пользователе|Получение актуальной информации о пользователе по его UUID|
+
 ### transaction-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -155,6 +195,7 @@ ___
 |/api/v1/transaction/{id}/status|GET|UUID подтвержденной транзакции, токен доступа|Ответ с актуальным статусом подтвержденной транзакции|Получение актуального статутса ранее подтвержденной транзакции по ее UUID|
 |/api/v1/transactions|GET|UUID пользователя, UUID кошелька, тип платежа, статус транзакции, диапазон дат транзакции, начальная странца, число транзакций на странице, токен доступа |Ответ со списком информации о транзакциях по заданному фильтру|Получение списка актуальной информации о транзакциях по заданному фильтру|
 |/api/v1/transaction/{id}/fail|POST|UUID транзакции, токен доступа|Ответ со статусом 200 ОК в случае успешного выполнения операции|Компенсация ранее подтвержденной транзакции по заданному UUID|
+
 ### wallet-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -164,6 +205,7 @@ ___
 |/api/v1/wallet/deposit|POST|Запрос на пополнение кошелька, токен доступа|Ответ с UUID кошелька|Пополнение баланса кошелька на заданную сумму|
 |/api/v1/wallet/withdrawal|POST|Запрос на списание средств с кошелька, токен доступа|Ответ с UUID кошелька|Списание заданной суммы с баланса кошелька|
 |/api/v1/wallet/transfer|POST|Запрос на перевод средств между кошельками, токен доступа|Ответ с массивом UUID кошельков: исходного и целевого|Перевод средств с одного кошелька на другой|
+
 ### webhook-service
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
@@ -171,13 +213,13 @@ ___
 ___
 ## Конфигурация <a id="configuration"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 Раздел в процессе разработки
 ___
 ## Сборка <a id="build"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 ```
 ############################################################################
@@ -207,10 +249,67 @@ ___
 ___
 ## Тестирование <a id="test"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 ### Ручное <a id="manualtest"></a>
-Раздел в процессе разработки
+___
+#### Транзакции (инициализация / подтверждение / статус)
+```
+# See API details: individuals-api/openapi/individuals-api-service-api-specification.yaml
+# Initialize deposit transaction
+
+curl -X POST http://localhost:8081/api/v1/transaction/deposit/init \ 
+-H "Content-Type: application/json" \
+-d '{ "wallet_id": "REPLACE_ON_UUID", "amount": 1.00, "currency_code": "RUB" }'
+
+# Confirm deposit transaction
+
+curl -X POST http://localhost:8081/api/v1/transaction/deposit/confirm \
+-H "Content-Type: application/json" \
+-d '{ "user_id": "REPLACE_ON_UUID", "wallet_id": "REPLACE_ON_UUID", "operation_id": "REPLACE_ON_UUID", "payment_method_id": 1, "amount": 1.00, "currency_code": "RUB" }'
+
+# Initialize withdrawal transaction
+
+curl -X POST http://localhost:8081/api/v1/transaction/withdrawal/init \ 
+-H "Content-Type: application/json" \
+-d '{ "wallet_id": "REPLACE_ON_UUID", "amount": 1.00, "currency_code": "RUB" }'
+
+# Confirm withdrawal transaction
+
+curl -X POST http://localhost:8081/api/v1/transaction/withdrawal/confirm \
+-H "Content-Type: application/json" \
+-d '{ "user_id": "REPLACE_ON_UUID", "wallet_id": "REPLACE_ON_UUID", "operation_id": "REPLACE_ON_UUID", "payment_method_id": 1, "amount": 1.00, "currency_code": "RUB" }'
+
+# Initialize transfer transaction
+
+curl -X POST http://localhost:8081/api/v1/transaction/transfer/init \ 
+-H "Content-Type: application/json" \
+-d '{ "wallet_id": "REPLACE_ON_UUID", "target_wallet_id": "REPLACE_ON_UUID", "amount": 1.00, "currency_code": "RUB" }'
+
+# Confirm transfer transaction
+
+curl -X POST http://localhost:8081/api/v1/transaction/transfer/confirm \
+-H "Content-Type: application/json" \
+-d '{ "user_id": "REPLACE_ON_UUID", "wallet_id": "REPLACE_ON_UUID", "target_wallet_id": "REPLACE_ON_UUID", "operation_id": "REPLACE_ON_UUID", "payment_method_id": 1, "amount": 1.00, "currency_code": "RUB" }'
+
+# Status of transaction
+
+curl -X GET http://localhost:8081/api/v1/transaction/REPLACE_ON_UUID/status
+```
+___
+#### Кошельки (создание / информация)
+```
+# See API details: individuals-api/openapi/individuals-api-service-api-specification.yaml
+# Create wallet
+
+curl -X POST http://localhost:8081/api/v1/wallet/create \
+-H "Content-Type: application/json" \
+-d '{ "user_id": "REPLACE_ON_UUID", "name": "My Personal Wallet", "balance": 100.00, "currency_code": "USD", "user_type": "PERSONAL", "creator": "test-user", "modifier": "test-user", "wallet_status": "ACTIVE" }'
+
+# Get wallet info
+curl -X GET http://localhost:8081/api/v1/wallet/info/REPLACE_ON_UUID
+```
+___
 ### Автоматическое <a id="autotest"></a>
 ```
 ############################################################################
@@ -226,7 +325,7 @@ ___
 ___
 ## Запуск <a id="start"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 ```
 ####################################################################
@@ -242,7 +341,7 @@ docker-compose down
 ___
 ## Текущее состояние проекта <a id="current_state"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 |Сервис|Статус|
 |------|----|
@@ -258,14 +357,14 @@ ___
 ___
 ## Комментарии <a id="comments"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 * Валидные миграции схем данных находятся на ветке **module-7**;
 * Ссылки раздела <a href="#architecture">архитектура</a> указывают на актуальную на момент разработки версию проекта на ветке module-7;
 ___
 ## Использование ИИ <a id="aiusing"></a>
 
-<div style="text-align: right"><a href="#tableofcontent">Оглавление</a></div>
+<div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
 Раздел в процессе разработки
 ___

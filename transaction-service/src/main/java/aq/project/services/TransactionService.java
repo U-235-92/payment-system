@@ -23,6 +23,8 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.HttpServerErrorException;
 
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
@@ -47,6 +49,8 @@ public class TransactionService {
     private final _TransferTransactionService transferTransactionService;
 
     private final FeeService feeService;
+
+    private final ReservationService reservationService;
 
     private final TraceContext traceContext;
 
@@ -270,7 +274,7 @@ public class TransactionService {
             name = "fail-transaction-rate-limiter",
             fallbackMethod = "failTransactionRateLimiterFallback"
     )
-    @Transactional
+    @Transactional(noRollbackFor = { HttpClientErrorException.class, HttpServerErrorException.class })
     public void failTransaction(
             UUID transactionId
     ) {
@@ -279,20 +283,17 @@ public class TransactionService {
         Transaction transaction = getTransaction(transactionId);
 
         if(!transaction.isProcessing()) {
-            String traceId = traceContext.getTraceId();
-
             PaymentType paymentType = transaction.getPaymentType();
 
             TransactionStatus transactionStatus = transaction.getTransactionStatus();
 
-            log.warn("[{}]: Incorrect attempt to fail [{}] transaction with id: [{}] in: [{}] status",
-                    traceId, paymentType, transactionId, transactionStatus);
+            String traceId = traceContext.getTraceId();
 
             String description = String.format(
                     "Incorrect attempt to fail [%s] transaction with id: [%s] in: [%s] status",
                     paymentType, transactionId, transactionStatus);
 
-            transaction.setDescription(description);
+            log.warn("[{}]: {}", traceId, description);
 
             throw new InvalidTransactionStatusException(description);
         }
@@ -302,12 +303,33 @@ public class TransactionService {
         String traceId = traceContext.getTraceId() == null ? TraceFactory.genTraceId() : traceContext.getTraceId();
 
         switch (paymentType) {
-            case DEPOSIT, WITHDRAWAL -> {
-                transaction.failTransaction();
+            case DEPOSIT -> {
+                failTransaction(transaction);
+            }
 
-                initTransactionRepository.remove(transaction.getOperationId());
+            case WITHDRAWAL -> {
+                failTransaction(transaction);
 
-                log.debug(">>>>> Success handle of request to [fail] transaction with id: [{}]", transactionId);
+                UUID operationId = transaction.getOperationId();
+                UUID walletId = transaction.getWalletId();
+
+                try {
+                    log.debug(">>>>> Attempt to release reservation for transaction with id: [{}] " +
+                            "and wallet with id: [{}]", transactionId, walletId);
+
+                    reservationService.releaseReservation(operationId, walletId);
+
+                    log.debug(">>>>> Success release reservation for transaction with id: [{}] " +
+                            "and wallet with id: [{}]", transactionId, walletId);
+
+                } catch (Exception e) {
+                    String exceptionClass = e.getClass().getSimpleName();
+                    String exceptionMessage = e.getMessage();
+
+                    log.error("[{}]: {} occurred while release reservation for transaction with id: [{}] " +
+                            "and wallet with id: [{}]. Error message: {}",
+                             traceId, exceptionClass, transactionId, walletId, exceptionMessage);
+                }
             }
 
             default -> {
@@ -315,6 +337,21 @@ public class TransactionService {
                         traceId, paymentType, transactionId);
             }
         }
+    }
+
+    private void failTransaction(
+            Transaction transaction
+    ) {
+        transaction.failTransaction();
+
+        UUID transactionId = transaction.getId();
+        UUID operationId = transaction.getOperationId();
+
+        PaymentType paymentType = transaction.getPaymentType();
+
+        initTransactionRepository.remove(operationId);
+
+        log.debug(">>>>> Success fail of [{}] transaction with id: [{}]", paymentType, transactionId);
     }
 
     private void failTransactionRateLimiterFallback(

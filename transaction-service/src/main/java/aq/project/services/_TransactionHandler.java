@@ -106,11 +106,4 @@ public class _TransactionHandler {
 
         return convertedAmount.add(fee);
     }
-
-    public boolean isBalanceExceedAmount(
-            BigDecimal balance,
-            BigDecimal amount
-    ) {
-        return amount != null && balance != null && balance.compareTo(amount) >= 0;
-    }
 }

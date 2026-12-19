@@ -24,20 +24,23 @@ public class _TransferTransactionService {
 
     private final WalletService walletService;
 
+    private final ReservationService reservationService;
+
     private final _TransactionHandler transactionHandler;
 
     public InitTransactionResponseDto initTransaction(
             InitTransactionRequestDto initTransactionRequestDto
     ) {
-        PaymentType paymentType = initTransactionRequestDto.getPaymentType();
-
-        String currencyCode = initTransactionRequestDto.getCurrencyCode();
-
         UUID sourceWalletId = initTransactionRequestDto.getWalletId();
         UUID targetWalletId = initTransactionRequestDto.getTargetWalletId();
 
         WalletInfoResponseDto sourceWalletInfo = walletService.getWalletInfo(sourceWalletId);
         WalletInfoResponseDto targetWalletInfo = walletService.getWalletInfo(targetWalletId);
+
+        PaymentType paymentType = initTransactionRequestDto.getPaymentType();
+
+        String requestCurrencyCode = initTransactionRequestDto.getCurrencyCode();
+        String sourceWalletCurrencyCode = sourceWalletInfo.getCurrencyCode();
 
         if(walletService.isWalletBlocked(sourceWalletInfo))
             return transactionHandler.getInitTransactionResponseDtoOnBlockedWallet(sourceWalletId, paymentType);
@@ -51,27 +54,30 @@ public class _TransferTransactionService {
         BigDecimal totalAmount = transactionHandler.getTotalAmount(initTransactionRequestDto);
         BigDecimal walletBalance = sourceWalletInfo.getBalance();
 
-        if(transactionHandler.isBalanceExceedAmount(walletBalance, totalAmount)) {
-            UUID intiTransactionId = UUID.randomUUID();
+        if(walletBalance.compareTo(totalAmount) >= 0) {
+            UUID operationId = UUID.randomUUID();
             UUID transactionId = UUID.randomUUID();
 
+//            Reserve sufficient before initialize
+            reservationService.reserveAmount(operationId, sourceWalletId, totalAmount, sourceWalletCurrencyCode);
+
             InitTransaction initTransaction = InitTransaction.builder()
-                    .id(intiTransactionId)
+                    .id(operationId)
                     .transactionId(transactionId)
                     .walletId(sourceWalletId)
                     .targetWalletId(targetWalletId)
                     .amount(totalAmount)
-                    .currencyCode(currencyCode)
+                    .currencyCode(requestCurrencyCode)
                     .paymentType(PaymentType.TRANSFER)
                     .build();
 
             initTransactionRepository.put(initTransaction);
 
             return transactionHandler.getInitTransactionResponseDtoOnSuccessInit(
-                    sourceWalletId, intiTransactionId, paymentType, null, currencyCode, requestAmount, totalAmount, conversionRate, fee);
+                    sourceWalletId, operationId, paymentType, null, requestCurrencyCode, requestAmount, totalAmount, conversionRate, fee);
         } else {
             return transactionHandler.getInitTransactionResponseDtoOnNotEnoughSufficient(
-                    sourceWalletId, paymentType, currencyCode, requestAmount, totalAmount, conversionRate, fee);
+                    sourceWalletId, paymentType, requestCurrencyCode, requestAmount, totalAmount, conversionRate, fee);
         }
     }
 }

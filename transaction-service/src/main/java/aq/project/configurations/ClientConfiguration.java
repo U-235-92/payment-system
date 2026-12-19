@@ -10,12 +10,15 @@ import org.springframework.web.service.registry.ImportHttpServices;
 
 @Configuration
 @ImportHttpServices(
-        group = "wallet-service",
-        types = aq.project.wallet_service.WalletApiClient.class
+    group = "wallet-service",
+    types = {
+                aq.project.wallet_service.WalletApiClient.class,
+                aq.project.wallet_service.ReservationApiClient.class
+    }
 )
 @ImportHttpServices(
-        group = "keycloak-service",
-        types = aq.project.clients.KeycloakServiceRestClient.class
+    group = "keycloak-service",
+    types = aq.project.clients.KeycloakServiceRestClient.class
 )
 @RequiredArgsConstructor
 public class ClientConfiguration {

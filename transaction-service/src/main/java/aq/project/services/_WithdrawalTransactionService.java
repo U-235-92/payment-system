@@ -28,6 +28,8 @@ public class _WithdrawalTransactionService {
 
     private final WalletService walletService;
 
+    private final ReservationService reservationService;
+
     private final _TransactionHandler transactionHandler;
 
     private final TraceContext traceContext;
@@ -37,11 +39,12 @@ public class _WithdrawalTransactionService {
     ) {
         UUID walletId = initTransactionRequestDto.getWalletId();
 
+        WalletInfoResponseDto walletInfoResponseDto = walletService.getWalletInfo(walletId);
+
         PaymentType paymentType = initTransactionRequestDto.getPaymentType();
 
-        String currencyCode = initTransactionRequestDto.getCurrencyCode();
-
-        WalletInfoResponseDto walletInfoResponseDto = walletService.getWalletInfo(walletId);
+        String requestCurrencyCode = initTransactionRequestDto.getCurrencyCode();
+        String walletCurrencyCode = walletInfoResponseDto.getCurrencyCode();
 
         if(walletService.isWalletBlocked(walletInfoResponseDto))
             return transactionHandler.getInitTransactionResponseDtoOnBlockedWallet(walletId, paymentType);
@@ -52,26 +55,29 @@ public class _WithdrawalTransactionService {
         BigDecimal totalAmount = transactionHandler.getTotalAmount(initTransactionRequestDto);
         BigDecimal walletBalance = walletInfoResponseDto.getBalance();
 
-        if(transactionHandler.isBalanceExceedAmount(walletBalance, totalAmount)) {
-            UUID intiTransactionId = UUID.randomUUID();
+        if(walletBalance.compareTo(totalAmount) >= 0) {
+            UUID operationId = UUID.randomUUID();
             UUID transactionId = UUID.randomUUID();
 
+//            Reserve sufficient before initialize
+            reservationService.reserveAmount(operationId, walletId, totalAmount, walletCurrencyCode);
+
             InitTransaction initTransaction = InitTransaction.builder()
-                    .id(intiTransactionId)
+                    .id(operationId)
                     .transactionId(transactionId)
                     .walletId(initTransactionRequestDto.getWalletId())
                     .amount(totalAmount)
-                    .currencyCode(currencyCode)
+                    .currencyCode(requestCurrencyCode)
                     .paymentType(PaymentType.WITHDRAWAL)
                     .build();
 
             initTransactionRepository.put(initTransaction);
 
             return transactionHandler.getInitTransactionResponseDtoOnSuccessInit(
-                    walletId, intiTransactionId, paymentType, null, currencyCode, requestAmount, totalAmount, conversionRate, fee);
+                    walletId, operationId, paymentType, null, requestCurrencyCode, requestAmount, totalAmount, conversionRate, fee);
         } else {
             return transactionHandler.getInitTransactionResponseDtoOnNotEnoughSufficient(
-                    walletId, paymentType, currencyCode, requestAmount, totalAmount, conversionRate, fee);
+                    walletId, paymentType, requestCurrencyCode, requestAmount, totalAmount, conversionRate, fee);
         }
     }
 

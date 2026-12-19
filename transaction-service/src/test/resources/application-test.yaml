@@ -71,3 +71,15 @@ resilience4j:
         wait-duration: 100
         fail-after-max-attempts: true
         exponential-backoff-multiplier: 1
+
+      reserve-amount-retry:
+        max-attempts: 3
+        wait-duration: 100
+        fail-after-max-attempts: true
+        exponential-backoff-multiplier: 1
+
+      release-reservation-retry:
+        max-attempts: 3
+        wait-duration: 100
+        fail-after-max-attempts: true
+        exponential-backoff-multiplier: 1

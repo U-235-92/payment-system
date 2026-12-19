@@ -136,6 +136,18 @@ resilience4j:
         fail-after-max-attempts: true
         exponential-backoff-multiplier: 1.5
 
+      reserve-amount-retry:
+        max-attempts: 3
+        wait-duration: 500
+        fail-after-max-attempts: true
+        exponential-backoff-multiplier: 1.5
+
+      release-reservation-retry:
+        max-attempts: 3
+        wait-duration: 500
+        fail-after-max-attempts: true
+        exponential-backoff-multiplier: 1.5
+
 app:
   scheduler:
     pending-transaction-scheduler: 5

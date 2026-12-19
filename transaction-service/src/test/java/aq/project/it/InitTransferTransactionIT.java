@@ -68,7 +68,7 @@ public class InitTransferTransactionIT {
     }
 
     @Test
-    public void successInitTransactionOnWalletService2xxResponse() {
+    public void successInitTransaction() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
@@ -84,7 +84,7 @@ public class InitTransferTransactionIT {
 
         walletInfoResponseDto.setUserId(UUID.randomUUID());
         walletInfoResponseDto.setWalletId(walletId);
-        walletInfoResponseDto.setBalance(BigDecimal.valueOf(30.00));
+        walletInfoResponseDto.setBalance(BigDecimal.valueOf(100.00));
         walletInfoResponseDto.setWalletStatus(WalletStatus.ACTIVE);
 
         String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
@@ -96,12 +96,15 @@ public class InitTransferTransactionIT {
         walletServiceMock.stubFor(WireMock.get(targetWalletInfoEndpoint)
                 .willReturn(ResponseDefinitionBuilder.okForJson(walletInfoResponseDto)));
 
+        walletServiceMock.stubFor(WireMock.post("/api/v1/wallet/reservation/reserve")
+                .willReturn(ResponseDefinitionBuilder.okForJson((UUID.randomUUID()))));
+
 //        Act & Assert
         Assertions.assertDoesNotThrow(() -> transactionService.initTransaction(initTransactionRequestDto));
     }
 
     @Test
-    public void successInitTransactionOnWalletService2xxResponseAndWalletIsBlocked() {
+    public void successInitTransactionOnWalletIsBlocked() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
@@ -117,7 +120,7 @@ public class InitTransferTransactionIT {
 
         walletInfoResponseDto.setUserId(UUID.randomUUID());
         walletInfoResponseDto.setWalletId(walletId);
-        walletInfoResponseDto.setBalance(BigDecimal.valueOf(30.00));
+        walletInfoResponseDto.setBalance(BigDecimal.valueOf(100.00));
         walletInfoResponseDto.setWalletStatus(WalletStatus.BLOCKED);
 
         String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
@@ -134,7 +137,7 @@ public class InitTransferTransactionIT {
     }
 
     @Test
-    public void successInitTransactionOnWalletService2xxResponseAndWalletBalanceLessThanAmount() {
+    public void successInitTransactionOWalletBalanceLessThanAmount() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
@@ -143,7 +146,7 @@ public class InitTransferTransactionIT {
 
         initTransactionRequestDto.setWalletId(walletId);
         initTransactionRequestDto.setTargetWalletId(targetWalletId);
-        initTransactionRequestDto.setAmount(BigDecimal.valueOf(30.00));
+        initTransactionRequestDto.setAmount(BigDecimal.valueOf(80.00));
         initTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
 
         WalletInfoResponseDto walletInfoResponseDto = TransactionServiceEntities.getWalletInfoResponseDto();
@@ -167,7 +170,7 @@ public class InitTransferTransactionIT {
     }
 
     @Test
-    public void failureInitTransactionOnWalletService4xxResponse() {
+    public void failureInitTransactionOnWalletInfo4xxResponse() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
@@ -202,7 +205,7 @@ public class InitTransferTransactionIT {
     }
 
     @Test
-    public void failureInitTransactionOnWalletService5xxResponse() {
+    public void failureInitTransactionOnWalletInfo5xxResponse() {
 //        Arrange
         UUID walletId = UUID.randomUUID();
         UUID targetWalletId = UUID.randomUUID();
@@ -226,6 +229,90 @@ public class InitTransferTransactionIT {
                 ));
 
         walletServiceMock.stubFor(WireMock.get(targetWalletInfoEndpoint)
+                .willReturn(WireMock.serverError()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(errorJson)
+                ));
+
+//        Act & Assert
+        Assertions.assertThrows(FallbackOperationException.class,
+                () -> transactionService.initTransaction(initTransactionRequestDto));
+    }
+
+    @Test
+    public void failureInitTransactionOnWalletReservation4xxResponse() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID targetWalletId = UUID.randomUUID();
+
+        InitTransactionRequestDto initTransactionRequestDto = TransactionServiceEntities.getInitTransactionRequestDto();
+
+        initTransactionRequestDto.setWalletId(walletId);
+        initTransactionRequestDto.setTargetWalletId(targetWalletId);
+        initTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
+        initTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
+
+        WalletInfoResponseDto walletInfoResponseDto = TransactionServiceEntities.getWalletInfoResponseDto();
+
+        walletInfoResponseDto.setUserId(UUID.randomUUID());
+        walletInfoResponseDto.setWalletId(walletId);
+        walletInfoResponseDto.setBalance(BigDecimal.valueOf(100.00));
+        walletInfoResponseDto.setWalletStatus(WalletStatus.ACTIVE);
+
+        String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
+        String targetWalletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", targetWalletId.toString());
+
+        String errorJson = objectMapper.writeValueAsString(TransactionServiceEntities.getProblemDetail());
+
+        walletServiceMock.stubFor(WireMock.get(walletInfoEndpoint)
+                .willReturn(ResponseDefinitionBuilder.okForJson(walletInfoResponseDto)));
+
+        walletServiceMock.stubFor(WireMock.get(targetWalletInfoEndpoint)
+                .willReturn(ResponseDefinitionBuilder.okForJson(walletInfoResponseDto)));
+
+        walletServiceMock.stubFor(WireMock.post("/api/v1/wallet/reservation/reserve")
+                .willReturn(WireMock.badRequest()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(errorJson)
+                ));
+
+//        Act & Assert
+        Assertions.assertThrows(FallbackOperationException.class,
+                () -> transactionService.initTransaction(initTransactionRequestDto));
+    }
+
+    @Test
+    public void failureInitTransactionOnWalletReservation5xxResponse() {
+//        Arrange
+        UUID walletId = UUID.randomUUID();
+        UUID targetWalletId = UUID.randomUUID();
+
+        InitTransactionRequestDto initTransactionRequestDto = TransactionServiceEntities.getInitTransactionRequestDto();
+
+        initTransactionRequestDto.setWalletId(walletId);
+        initTransactionRequestDto.setTargetWalletId(targetWalletId);
+        initTransactionRequestDto.setAmount(BigDecimal.valueOf(50.00));
+        initTransactionRequestDto.setPaymentType(PaymentType.TRANSFER);
+
+        WalletInfoResponseDto walletInfoResponseDto = TransactionServiceEntities.getWalletInfoResponseDto();
+
+        walletInfoResponseDto.setUserId(UUID.randomUUID());
+        walletInfoResponseDto.setWalletId(walletId);
+        walletInfoResponseDto.setBalance(BigDecimal.valueOf(100.00));
+        walletInfoResponseDto.setWalletStatus(WalletStatus.ACTIVE);
+
+        String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
+        String targetWalletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", targetWalletId.toString());
+
+        String errorJson = objectMapper.writeValueAsString(TransactionServiceEntities.getProblemDetail());
+
+        walletServiceMock.stubFor(WireMock.get(walletInfoEndpoint)
+                .willReturn(ResponseDefinitionBuilder.okForJson(walletInfoResponseDto)));
+
+        walletServiceMock.stubFor(WireMock.get(targetWalletInfoEndpoint)
+                .willReturn(ResponseDefinitionBuilder.okForJson(walletInfoResponseDto)));
+
+        walletServiceMock.stubFor(WireMock.post("/api/v1/wallet/reservation/reserve")
                 .willReturn(WireMock.serverError()
                         .withHeader("Content-Type", "application/json")
                         .withBody(errorJson)
@@ -269,7 +356,7 @@ public class InitTransferTransactionIT {
 
         walletInfoResponseDto.setUserId(UUID.randomUUID());
         walletInfoResponseDto.setWalletId(walletId);
-        walletInfoResponseDto.setBalance(BigDecimal.valueOf(30.00));
+        walletInfoResponseDto.setBalance(BigDecimal.valueOf(100.00));
         walletInfoResponseDto.setWalletStatus(WalletStatus.ACTIVE);
 
         String walletInfoEndpoint = "/api/v1/wallet/info/{id}".replace("{id}", walletId.toString());
@@ -280,6 +367,9 @@ public class InitTransferTransactionIT {
 
         walletServiceMock.stubFor(WireMock.get(targetWalletInfoEndpoint)
                 .willReturn(ResponseDefinitionBuilder.okForJson(walletInfoResponseDto)));
+
+        walletServiceMock.stubFor(WireMock.post("/api/v1/wallet/reservation/reserve")
+                .willReturn(ResponseDefinitionBuilder.okForJson((UUID.randomUUID()))));
 
 //        Act & Assert
         FallbackAssert.assertThrowsRateLimit(FallbackOperationException.class,

@@ -21,6 +21,7 @@ ___
   * [payment-service](#payment_service)
   * [fake-payment-provider-service](#fake_payment_provider_service)
   * [webhook-service](#webhook_service)
+  * [notification-service](#notification_service)
 * [API](#api)
 * [Конфигурация](#configuration)
 * [Сборка](#build)
@@ -70,13 +71,14 @@ ___
 #### Диаграммы модулей (C4 / UML)
 |Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|C4-диаграммы модуля|
 |------|----------------------|------|-------------------|
-|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/module-7/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/module-7/_diagrams/module-1/component-diagram.puml)|
-|#2|[person-service](https://github.com/U-235-92/payment-system/tree/module-7/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-2)||
-|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/module-7/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/module-7/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-3)||
-|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/module-7/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-4)||
-|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/module-7/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-5)||
-|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/module-7/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-6)||
-|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/module-7/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/module-7/_diagrams/module-7)||
+|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/table_of_content/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-1/component-diagram.puml)|
+|#2|[person-service](https://github.com/U-235-92/payment-system/tree/master/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-2)||
+|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/master/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/master/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-3)||
+|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/master/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-4)||
+|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/master/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-5)||
+|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/master/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-6)||
+|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/master/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-7)||
+|#8|notification-service|||
 ___
 ## Состав сервисов <a id="services"></a>
 
@@ -125,6 +127,9 @@ ___
 Раздел в процессе разработки
 
 ### webhook-service <a id="webhook_service"></a>
+Раздел в процессе разработки
+
+### notification-service <a id="notification_service"></a>
 Раздел в процессе разработки
 ___
 ## API <a id="api"></a>
@@ -210,6 +215,11 @@ ___
 |Конечная точка|Метод|Входные данные|Выходные данные|Описание|
 |--------------|-----|--------------|---------------|--------|
 |/api/v1/webhooks/payment-provider|POST|Хэш-код токена доступа, алгоритм хэширования, строка JSON представляющая запрос на операцию (выплата, пополнение)|Ответ со статусом 200 ОК в случае успешной обработки запроса|Прием запроса на обработку операции пополнения или выплаты|
+
+### notification-service
+|Конечная точка|Метод|Входные данные|Выходные данные|Описание|
+|--------------|-----|--------------|---------------|--------|
+||||||
 ___
 ## Конфигурация <a id="configuration"></a>
 
@@ -347,20 +357,20 @@ ___
 |------|----|
 |individuals-api|сдан|
 |person-service|сдан|
-|transaction-service|ожидает проверки|
-|wallet-service|ожидает проверки|
+|transaction-service|сдан|
+|wallet-service|сдан|
 |currency-rate-service|сдан|
-|fake-payment-provider-service|ожидает проверки|
-|payment-service|ожидает проверки|
-|webhook-service|ожидает проверки|
-|notification-service|объявлен|
+|fake-payment-provider-service|сдан|
+|payment-service|сдан|
+|webhook-service|сдан|
+|notification-service|в разработке|
 ___
 ## Комментарии <a id="comments"></a>
 
 <div style="text-align: right"><a href="#table_of_content">Оглавление</a></div>
 
-* Валидные миграции схем данных находятся на ветке **module-7**;
-* Ссылки раздела <a href="#architecture">архитектура</a> указывают на актуальную на момент разработки версию проекта на ветке module-7;
+* Валидные миграции схем данных находятся на ветке **master**;
+* Ссылки раздела <a href="#architecture">архитектура</a> указывают на актуальную на момент разработки версию проекта на ветке master;
 ___
 ## Использование ИИ <a id="aiusing"></a>
 

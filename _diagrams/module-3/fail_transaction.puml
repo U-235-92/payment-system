@@ -1,0 +1,19 @@
+@startuml
+
+actor individuals_api
+participant transaction_service
+database transaction_service_cache
+database transaction_service_db
+
+individuals_api -> transaction_service : POST /api/v1/transaction/{id}/fail
+
+alt OK
+    transaction_service -> transaction_service_db : mark transaction as FAILED
+
+    transaction_service -> transaction_service_cache : remove reserved init transaction operation
+
+else FAILURE
+    transaction_service --> individuals_api : notify about occurred error
+end
+
+@enduml

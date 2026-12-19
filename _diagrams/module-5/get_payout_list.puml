@@ -1,0 +1,27 @@
+@startuml
+
+actor merchant_service
+participant fake_payment_provider_service
+database fake_payment_provider_service_db
+participant webhook_service
+
+merchant_service -> fake_payment_provider_service : GET /api/v1/payouts/list-on-period
+
+fake_payment_provider_service -> fake_payment_provider_service : check up authorized request
+
+alt OK request is authorized
+    fake_payment_provider_service -> fake_payment_provider_service_db : select payout list by filter and current authorized merchant id
+
+    fake_payment_provider_service_db -> fake_payment_provider_service : return requested payout list
+
+    alt OK requested payout list by filter found
+        fake_payment_provider_service --> merchant_service : return requested payout list
+
+    else FAILURE error occurred
+        fake_payment_provider_service --> merchant_service : 400 Bad Request, filter isn't correct
+    end
+else FAILURE request is unauthorized
+    fake_payment_provider_service --> merchant_service : 401 Unauthorized, access denied
+end
+
+@enduml

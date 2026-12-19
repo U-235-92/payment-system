@@ -1,0 +1,37 @@
+@startuml
+
+actor user
+participant individuals_api
+participant keycloak
+participant currency_rate_service
+participant external_rate_service
+database currency_rate_service_db
+
+user -> individuals_api : GET /api/v1/currency-rate/get-rate-providers
+
+note right individuals_api
+    request to get service access token
+end note
+
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
+    individuals_api -> currency_rate_service : GET /api/v1/currency-rate/get-rate-providers
+
+    currency_rate_service -> currency_rate_service_db : attempt to get rate providers
+
+    currency_rate_service --> individuals_api : return rate providers response
+
+    alt OK rate providers was received
+        currency_rate_service --> individuals_api : return rate providers response
+
+    else FAILURE occurred error
+        individuals_api --> user : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
+end
+
+@enduml

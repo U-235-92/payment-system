@@ -1,0 +1,31 @@
+@startuml
+
+actor individuals_api
+participant keycloak
+participant person_service
+database person_service_db
+
+note right individuals_api
+    request to get service access token
+end note
+
+individuals_api -> keycloak : POST /realms/payment-system/protocol/openid-connect/token
+
+keycloak --> individuals_api : return access JWT
+
+alt OK access JWT was received
+    individuals_api -> person_service : GET /api/v1/person/get-person-info/{id}
+
+    person_service -> person_service_db : attempt to get user info by its UUID
+
+    alt OK person's info was found
+        person_service --> individuals_api : return person's info
+
+    else FAILURE person's info wasn't found
+        person_service --> individuals_api : notify about occurred error
+    end
+else FAILURE access JWT wasn't received
+    individuals_api --> user : notify about occurred error
+end
+
+@enduml

@@ -6,3 +6,11 @@
  */
 
 rootProject.name = "individuals-api"
+
+dependencyResolutionManagement {
+    versionCatalogs {
+        create("libs") {
+            from(files("../_gradle/libs.versions.toml"))
+        }
+    }
+}

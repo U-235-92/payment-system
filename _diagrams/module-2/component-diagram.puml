@@ -1,0 +1,48 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #2 component diagram [Type: C4, Level: 3]
+
+Container_Ext(keycloak, "Keycloak", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "Centralization of common components of system")
+Container_Ext(individuals_api, "individuals-api", "Gateway of system")
+ContainerDb(keycloak_db, "keycloak-db", "PostgreSQL", "Store person data on schema 'person'")
+
+Container_Boundary(person_service, "person-service") {
+    Component(controller, "PersonRestController", "Regular Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_aspect, "PersonRestControllerServiceOperationAspect", "Spring Aspect", "Handle post-process operations with person's account to handle undo operations")
+    Component(service_aspect, "PersonServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(person_service_component, "PersonService", "Service component", "Process all the requests which were received from controller")
+    Component(undo_service_component, "UndoService", "Service component", "Process all the requests connected with undo operations")
+    Component(operation_service_component, "OperationService", "Service component", "Record all the operations which are received to process")
+    Component(undo_repository, "ServiceOperationRepository, PersonRevisionRepository, PersonRevisionRepositoryImpl", "JPA repository + EntityManager + AuditReaderFactory", "Handle of undo operations over person entities")
+    Component(entity_repository, "AddressRepository, CountryRepository, IndividualRepository, PersonRepository", "JPA repository", "Handle of basic CRUD operations over person entities")
+    Component(envers, "Hibernate Envers", "Audit", "Process every change of entity as a revision")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid Bearer JWT; Adjust service as an OAuth2.0 resource server;")
+    Component(mapper, "CreatePersonMapper, UpdateCountryMapper, UpdatePersonMapper", "Map Struct mappers", "Map DTO to valid entity")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+}
+
+Rel(individuals_api, person_service, "CRUD requests over HTTP")
+Rel(controller, service_aspect, "calls")
+Rel(service_aspect, person_service_component, "calls")
+Rel(service_aspect, library, "Observability / Handle of errors")
+Rel(library, observability, "OTLP")
+Rel(person_service_component, entity_repository, "calls")
+Rel(person_service_component, undo_service_component, "undo")
+Rel(person_service_component, mapper, "map DTO")
+Rel(person_service_component, fallback, "fallback")
+Rel(undo_service_component, undo_repository, "calls")
+Rel(undo_repository, keycloak_db, "crud")
+Rel(entity_repository, keycloak_db, "crud")
+Rel(entity_repository, envers, "audit")
+Rel(envers, keycloak_db, "audit")
+Rel(controller, controller_aspect, "calls")
+Rel(controller_aspect, operation_service_component, "calls")
+Rel(operation_service_component, entity_repository, "calls")
+Rel(security_config, keycloak, "calls")
+Rel(keycloak, keycloak_db, "calls")
+
+@enduml

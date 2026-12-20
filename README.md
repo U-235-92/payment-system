@@ -66,19 +66,21 @@ ___
 
 ### Диаграммы <a id="diagrams"></a>
 #### Диаграммы системы (C4)
-Раздел в процессе разработки
+|Наименование|Диаграмма|
+|------------|---------|
+|C4-диаграмма системы|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/system/system-container-diagram.puml)|
 
 #### Диаграммы модулей (C4 / UML)
 |Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|C4-диаграммы модуля|
 |------|----------------------|------|-------------------|
 |#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/table_of_content/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-1/component-diagram.puml)|
-|#2|[person-service](https://github.com/U-235-92/payment-system/tree/master/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-2)||
+|#2|[person-service](https://github.com/U-235-92/payment-system/tree/master/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-2)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-2/component-diagram.puml)|
 |#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/master/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/master/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-3)||
 |#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/master/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-4)||
 |#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/master/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-5)||
 |#6|[payment-service](https://github.com/U-235-92/payment-system/tree/master/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-6)||
 |#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/master/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-7)||
-|#8|notification-service|||
+|#8|[notification-service]()|[ссылка]()||
 ___
 ## Состав сервисов <a id="services"></a>
 

@@ -2,23 +2,27 @@
 !include <C4/C4_Component>
 !include <C4/C4_Container>
 
-title Module#1 component diagram [Type: C4, Level: 3]
+title Module #1 component diagram [Type: C4, Level: 3]
 
 Container_Ext(keycloak, "Keycloak", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+ContainerDb(keycloak_db, "keycloak-db", "PostgreSQL", "Store service data on schema 'public'; Store person data on schema 'person';")
 Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
 Container_Ext(library, "Project library", "Centralization of common components of system")
+Container_Ext(person_service_ext, "person-service", "Manage person data of payment-system")
 
 Container_Boundary(individuals_api, "individuals-api") {
     Component(token_controller, "TokenRestController", "Spring Boot WebFlux", "Receive requests for update pair of JWT")
-    Component(token_service_aspect, "TokenServiceAspect", Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(token_service_aspect, "TokenServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
     Component(token_service, "TokenService", "Spring Boot WebFlux", "Refreshes both access and refresh JWT; Only authorized user request is permitted;")
     Component(keycloak_facade, "KeycloakServiceClientFacade", "Spring Boot WebFlux", "Simplifies interact with Keycloak;")
     Component(keycloak_service_client, "KeycloakServiceClient", "Reactive HTTP Service Client", "Interact with Keycloak API over HTTP;")
     Component(person_controller, "PersonRestController", "Spring Boot WebFlux", "Receives all the external HTTP requests of users")
     Component(person_service_aspect, "PersonServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
     Component(person_service, "PersonService", "Spring Boot WebFlux", "Process all the requests connected with person's account;")
+    Component(person_client, "PersonApiClient", "Reactive HTTP Service Client", "Process all the requests to person-service;")
     Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got valid Bearer JWT, except: /actuator/**, /api/v1/person/create-person, /api/v1/person/login-person")
     ComponentDb(jwt_repo, "JwtRepository", "In-memory repository", "Stores service access JWT;")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
 }
 
 Rel(token_controller, token_service_aspect, "calls")
@@ -31,8 +35,13 @@ Rel(keycloak_service_client, keycloak, "REST API call")
 Rel(person_controller, person_service_aspect, "calls")
 Rel(person_service_aspect, person_service, "calls")
 Rel(person_service, keycloak_facade, "API call")
+Rel(person_service, fallback, "fallback")
+Rel(person_service, person_client, "calls")
+Rel(person_client, person_service_ext, "HTTP calls")
 Rel(person_service_aspect, library, "Observability / Handle of errors")
 Rel(library, observability, "OTLP")
 Rel(security_config, keycloak, "OAuth2.0 resource / client service")
+Rel(keycloak, keycloak_db, "calls")
+Rel(person_service_ext, keycloak_db, "calls")
 
 @enduml

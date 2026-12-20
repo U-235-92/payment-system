@@ -73,7 +73,7 @@ ___
 #### Диаграммы модулей (C4 / UML)
 |Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|C4-диаграммы модуля|
 |------|----------------------|------|-------------------|
-|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/table_of_content/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-1/component-diagram.puml)|
+|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/master/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-1/component-diagram.puml)|
 |#2|[person-service](https://github.com/U-235-92/payment-system/tree/master/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-2)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-2/component-diagram.puml)|
 |#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/master/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/master/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-3)||
 |#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/master/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-4)||

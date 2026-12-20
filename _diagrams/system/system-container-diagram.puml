@@ -1,0 +1,53 @@
+@startuml component
+!include <C4/C4_Component>
+
+title payment-system container diagram [Type: C4, Level: 2]
+
+Person_Ext(user, "User", "")
+Container_Ext(keycloak, "Keycloak", "", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+Container_Ext(external_currency_rate_service, "Currency rate service", "", "External provider of currency rates")
+Container_Ext(fake_payment_provider_service, "fake-payment-provider-service", "Spring Boot", "Simulator of external payment provider")
+ContainerDb(keycloak_db, "Keycloak DB", "PostgreSQL", "Store data of persons; Store data of services; Keystore;")
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics / Traces / Logs", "System observability")
+Container_Ext(grafana, "Grafana", "", "Visualisation of observability")
+
+System_Boundary(payment_system, "payment-system") {
+    Container(individuals_api, "individuals-api", "Spring Boot WebFlux", "System gateway; Manage all the external requests; Works with Keycloak; Routes requests to other services of system;")
+    Container(person_service, "person-service", "Spring Boot", "Person data manager")
+    Container(currency_rate_service, "currency-rate-service", "Spring Boot", "Currency rate manager; Currency provider manager;")
+    ContainerDb(currency_rate_service_db, "currency-rate-service-db", "PostgreSQL", "currency-rate-service data storage;")
+    Container(transaction_service, "transaction-service", "Spring Boot", "Transactions management; Interaction with wallet-service;")
+    ContainerDb(transaction_service_db, "transaction-service-db", "PostgreSQL", "transaction-service data storage;")
+    Container(kafka, "Kafka", "Apache Kafka", "Event bus over services;")
+    Container(wallet_service, "wallet-service", "Spring Boot", "Wallets management;")
+    ContainerDb(wallet_service_db, "wallet-service-db", "PostgreSQL", "wallet-service data storage;")
+    Container(payment_service, "payment-service", "Spring Boot", "Payment manager: handle of payouts and transactions;")
+    ContainerDb(payment_service_db, "payment-service-db", "PostgreSQL", "payment-service data storage;")
+    Container(webhook_service, "webhook-service", "Spring Boot", "Receive responses from fake payment provider;")
+    ContainerDb(webhook_service_db, "webhook-service-db", "PostgreSQL", "webhook-service data storage;")
+}
+
+Rel(user, individuals_api, "REST-requests: interact by OpenAPI spec")
+Rel(individuals_api, keycloak, "REST-requests: authentication, person info, token management")
+Rel(individuals_api, person_service, "REST-requests: CRUD operations by OpenAPI spec")
+Rel(individuals_api, currency_rate_service, "REST-requests: R operations by OpenAPI spec")
+Rel(individuals_api, transaction_service, "REST-requests: CRU operations by OpenAPI spec")
+Rel(individuals_api, payment_service, "REST-requests: CR operations by OpenAPI spec")
+Rel(keycloak, keycloak_db, "JDBC (SQL)")
+Rel(person_service, keycloak_db, "JDBC (SQL)")
+Rel(currency_rate_service, currency_rate_service_db, "JDBC (SQL)")
+Rel(currency_rate_service, external_currency_rate_service, "REST-requests: read operations by external service spec")
+Rel(transaction_service, transaction_service_db, "JDBC (SQL)")
+Rel(transaction_service, wallet_service, "REST-requests: CRU operations by OpenAPI spec")
+Rel(wallet_service, wallet_service_db, "JDBC (SQL)")
+Rel(kafka, transaction_service, "consume event")
+Rel(payment_service, payment_service_db, "JDBC (SQL)")
+Rel(payment_service, fake_payment_provider_service, "REST-requests: CR operations by OpenAPI spec")
+Rel(kafka, payment_service, "consume event")
+Rel(fake_payment_provider_service, webhook_service, "REST-requests: C operations by OpenAPI spec")
+Rel(webhook_service, webhook_service_db, "JDBC (SQL)")
+Rel(webhook_service, kafka, "publish event")
+Rel(payment_system, observability, "Metrics / Traces / Logs")
+Rel(observability, grafana, "Visualisation")
+
+@enduml

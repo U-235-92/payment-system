@@ -12,6 +12,7 @@ Container_Ext(person_service_ext, "person-service", "Manage person data of payme
 Container_Ext(wallet_service_ext, "wallet-service", "Manage wallet data of payment-system")
 Container_Ext(currency_rate_service_ext, "currency-rate-service", "Manage currencies and providers data of payment-system")
 Container_Ext(transaction_service_ext, "transaction-service", "Manage transaction data of payment-system")
+Container_Ext(payment_service_ext, "payment-service", "Manage payment data of payment-system")
 
 Container_Boundary(individuals_api, "individuals-api") {
     Component(token_controller, "TokenRestController", "Spring Boot WebFlux", "Receive requests for update pair of JWT")
@@ -40,6 +41,10 @@ Container_Boundary(individuals_api, "individuals-api") {
     Component(currency_rate_client, "RateApiClient", "Reactive HTTP Service Client", "Process all the requests to currency-rate-service;")
     Component(transaction_client, "TransactionApiClient", "Reactive HTTP Service Client", "Process all the requests to transaction-service;")
     Component(trace_propagator, "TracePropagator", "Util", "Generate trace-id; Propagate generated trace-id through reactive context;")
+    Component(payment_service_component, "PaymentService", "Spring Boot WebFlux", "Process payment requests")
+    Component(payment_service_component_aspect, "PaymentServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(payment_controller, "PaymentRestController", "Spring Boot WebFlux", "Receive payment requests")
+    Component(payment_client, "PaymentApiClient", "Reactive HTTP Service Client", "Process all the requests to payment-service;")
 }
 
 Rel(token_controller, token_service_component_aspect, "calls")
@@ -87,5 +92,12 @@ Rel(wallet_service_component, keycloak_facade, "get service JWT")
 Rel(wallet_service_component, fallback, "fallback")
 Rel(wallet_service_component, trace_propagator, "get trace-id")
 Rel(wallet_client, wallet_service_ext, "REST API call")
+Rel(payment_controller, payment_service_component_aspect, "calls")
+Rel(payment_service_component_aspect, payment_service_component, "calls")
+Rel(payment_service_component, keycloak_facade, "get service JWT")
+Rel(payment_service_component, fallback, "fallback")
+Rel(payment_service_component, trace_propagator, "get trace-id")
+Rel(payment_service_component, payment_client, "REST API call")
+Rel(transaction_service_component, payment_service_component, "calls")
 
 @enduml

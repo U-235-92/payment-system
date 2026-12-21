@@ -1,0 +1,38 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #3 component diagram [Type: C4, Level: 3]
+
+Container_Ext(keycloak, "Keycloak", "", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "", "Centralization of common components of system")
+Container_Ext(individuals_api, "individuals-api", "Spring Boot WebFlux", "Gateway of system")
+
+Container_Boundary(wallet_service, "wallet-service") {
+    Component(controller, "ReservationRestController, WalletServiceRestController", "Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_advice, "CommonRestControllerExceptionHandler", "Spring Aspect", "Handle all the errors which occurred while handle requests; Produce ProblemDetail response to client;")
+    Component(service_aspect, "ReservationServiceAspect, WalletServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(service_component, "WalletService, ReservationService", "Service component", "Process of incoming requests")
+    Component(repository, "WalletOperationRepository, WalletRepository, WalletReservationRepository, WalletTypeRepository", "Handle of basic CRUD operations over person entities")
+    ComponentDb(database, "Wallet Service DB", "PostgreSQL", "Service data storage")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid Bearer JWT; Adjust service as an OAuth2.0 resource server;")
+    Component(scheduler, "WalletReservationScheduler", "Spring Scheduler", "Check up and mark as expired wallet reservations")
+    Component(mapper, "OperationMapper, WalletMapper", "Map Struct", "Map DTO to valid entity")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+}
+
+Rel(individuals_api, wallet_service, "CRUD requests over HTTP")
+Rel(controller, controller_advice, "error handle")
+Rel(controller, service_aspect, "calls")
+Rel(service_aspect, library, "Observability / Handle of errors")
+Rel(service_aspect, service_component, "calls")
+Rel(service_component, repository, "CRUD")
+Rel(service_component, fallback, "fallback")
+Rel(service_component, mapper, "mapping")
+Rel(repository, database, "JDBC (SQL)")
+Rel(security_config, keycloak, "calls")
+Rel(library, observability, "OTLP")
+Rel(scheduler, service_component, "update wallet reservation")
+
+@enduml

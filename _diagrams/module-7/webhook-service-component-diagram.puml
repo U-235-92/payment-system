@@ -1,0 +1,41 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #7 component diagram [Type: C4, Level: 3]
+
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "", "Centralization of common components of system")
+Container_Ext(kafka, "Kafka", "Apache Kafka", "Event Bus")
+Container_Ext(fake_payment_provider_service, "fake-payment-provider-service", "Spring Boot", "Emulator of external payment provider")
+
+Container_Boundary(webhook_service, "webhook-service") {
+    Component(controller, "WebhookRestController", "Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_advice, "WebhookRestControllerExceptionHandler", "Spring Aspect", "Handle all the errors which occurred while handle requests; Produce ProblemDetail response to client;")
+    Component(webhook_service_component_aspect, "WebhookServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(webhook_service_component, "WebhookService", "Spring Service Component", "Process incoming webhook requests")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid access token;")
+    ComponentDb(database, "Webhook Service DB", "PostgreSQL", "Service data storage")
+    Component(repository, "PaymentProviderCallbackRepository, UnknownCallbackRepository, VerificationCallbackRepository", "Handle of basic CRUD operations over service entities")
+    Component(mapper, "WebhookMapper", "Map Struct", "Map DTO to valid entity")
+    Component(kafka_producer, "WebhookEventKafkaProducer", "Spring Kafka Consumer", "payment.status.updated event producer")
+    Component(scheduler, "WebhookScheduler", "Spring Scheduler", "Async webhook process")
+}
+
+Rel(fake_payment_provider_service, webhook_service,"requests over HTTP")
+Rel(controller, controller_advice, "error handle")
+Rel(controller, webhook_service_component_aspect, "calls")
+Rel(webhook_service_component_aspect, library, "Observability / Handle of errors")
+Rel(library, observability, "OTLP")
+Rel(webhook_service_component_aspect, webhook_service_component, "calls")
+Rel(webhook_service_component, fallback, "fallback")
+Rel(webhook_service_component, repository, "CRUD")
+Rel(webhook_service_component, mapper, "mapping")
+Rel(repository, database, "JDBC (SQL)")
+Rel(scheduler, kafka_producer, "process callback")
+Rel(kafka_producer, kafka, "publish event")
+Rel(kafka_producer, repository, "update callback status")
+
+
+@enduml

@@ -1,0 +1,42 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #4 component diagram [Type: C4, Level: 3]
+
+Container_Ext(keycloak, "Keycloak", "", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "", "Centralization of common components of system")
+Container_Ext(individuals_api, "individuals-api", "Spring Boot WebFlux", "Gateway of system")
+Container_Ext(external_currency_rate_service, "External currency rate service", "", "External rate provider")
+
+Container_Boundary(currency_rate_service, "currency-rate-service") {
+    Component(controller, "RateRestController", "Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_advice, "RateControllerExceptionHandler", "Spring Aspect", "Handle all the errors which occurred while handle requests; Produce ProblemDetail response to client;")
+    Component(service_aspect, "RateServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(service_component, "RateService", "Service component", "Process of incoming requests; Schedule fetch currency rate and providers data from external service")
+    Component(repository, "AdjustmentFactorRepository, ConversionRateRepository, CurrencyRepository, RateProviderRepository", "Handle of basic CRUD operations over service entities")
+    ComponentDb(database, "Currency Rate Service DB", "PostgreSQL", "Service data storage")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid Bearer JWT; Adjust service as an OAuth2.0 resource server;")
+    Component(dto_mapper, "CurrencyResponseMapper, RateProviderResponseMapper, RateResponseMapper", "Map Struct", "Map DTO to valid entity")
+    Component(entity_mapper, "FrankfurterRateProviderMapper", "Spring Component", "Map received raw JSON responses from external service to current service entities")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+    Component(currency_rate_service_client, "FrankfurterRateProviderClient", "Spring HTTP Service Client", "Handle REST requests to external rate service")
+}
+
+Rel(individuals_api, currency_rate_service, "CRUD requests over HTTP")
+Rel(controller, controller_advice, "error handle")
+Rel(controller, service_aspect, "calls")
+Rel(service_aspect, library, "Observability / Handle of errors")
+Rel(service_aspect, service_component, "calls")
+Rel(service_component, repository, "CRUD")
+Rel(service_component, fallback, "fallback")
+Rel(service_component, dto_mapper, "mapping")
+Rel(service_component, entity_mapper, "mapping")
+Rel(repository, database, "JDBC (SQL)")
+Rel(security_config, keycloak, "calls")
+Rel(library, observability, "OTLP")
+Rel(service_component, currency_rate_service_client, "calls")
+Rel(currency_rate_service_client, external_currency_rate_service, "REST API call")
+
+@enduml

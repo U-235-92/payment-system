@@ -41,14 +41,30 @@ alt OK access JWT was received
             wallets_service --> transaction_service : return wallet's info by its UUID
 
             alt OK wallet info was received
-                transaction_service -> transaction_service : check up wallet conditions, evaluate transaction conditions, reserve amount for wallet
+                transaction_service -> transaction_service : check up wallet conditions, evaluate transaction conditions
 
-                transaction_service -> transaction_service_cache : store init transaction by its operation UUID
+                alt OK valid conditions
+                    transaction_service -> wallets_service : POST /api/v1/wallet/reservation/reserve
 
-                transaction_service --> individuals_api : return init transaction response
+                    wallets_service --> transaction_service : return operation result
 
-                individuals_api --> user : return init transaction response
+                    alt OK successful reservation
+                        transaction_service -> transaction_service_cache : store init transaction by its operation UUID
 
+                        transaction_service --> individuals_api : return init transaction response
+
+                        individuals_api --> user : return init transaction response
+
+                    else FAILURE reservation
+                        transaction_service --> individuals_api : notify about occurred error
+
+                        individuals_api --> user : notify about occurred error
+                    end
+                else FAILURE invalid conditions
+                    transaction_service --> individuals_api : return notify about invalid transaction conditions
+
+                    individuals_api --> user : return notify about invalid transaction conditions
+                end
             else OK wallet info wasn't received
                 transaction_service --> individuals_api : notify about occurred error
 

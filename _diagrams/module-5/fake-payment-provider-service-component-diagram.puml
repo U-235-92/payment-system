@@ -1,0 +1,58 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #5 component diagram [Type: C4, Level: 3]
+
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "", "Centralization of common components of system")
+Container_Ext(external_merchant_service, "External merchant service", "", "External user of payment provider")
+Container_Ext(webhook_service, "Webhook service", "", "Webhook collector service")
+
+Container_Boundary(fake_payment_provider_service, "fake-payment-provider-service") {
+    Component(controller, "PayoutRestController, TransactionRestController", "Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_advice, "CommonRestControllerExceptionHandler", "Spring Aspect", "Handle all the errors which occurred while handle requests; Produce ProblemDetail response to client;")
+    Component(service_aspect, "PayoutServiceAspect, TransactionServiceAspect, WebhookServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(authentication_service_component, "AuthenticationService", "Service component", "Validation authenticated merchant token")
+    Component(merchant_service_component, "MerchantService", "Service component", "Check merchant id; Fetch merchant from repository;")
+    Component(payout_service_component, "PayoutService", "Service component", "Process incoming payout requests")
+    Component(transaction_service_component, "TransactionService", "Service component", "Process incoming transaction requests")
+    Component(webhook_service_component, "WebhookService", "Service component", "Process requests to webhook-service")
+    Component(repository, "MerchantRepository, PayoutRepository, TransactionRepository, WebhookRepository", "Handle of basic CRUD operations over service entities")
+    ComponentDb(database, "Currency Rate Service DB", "PostgreSQL", "Service data storage")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid Basic authorization header;")
+    Component(mapper, "PayoutMapper, TransactionMapper", "Map Struct", "Map DTO to valid entity")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+    Component(payout_scheduler, "PayoutScheduler", "Spring Scheduler", "Schedule async process of payouts")
+    Component(transaction_scheduler, "TransactionScheduler", "Spring Scheduler", "Schedule async process of transactions")
+    Component(webhook_scheduler, "WebhookScheduler", "Spring Scheduler", "Schedule async process of webhooks")
+    Component(webhook_client, "WebhookApiClient", "Spring HTTP client", "Process requests to webhook-service")
+}
+
+Rel(external_merchant_service, fake_payment_provider_service, "requests over HTTP")
+Rel(controller, controller_advice, "error handle")
+Rel(controller, service_aspect, "calls")
+Rel(service_aspect, library, "Observability / Handle of errors")
+Rel(service_aspect, payout_service_component, "calls")
+Rel(service_aspect, transaction_service_component, "calls")
+Rel(service_aspect, webhook_service_component, "calls")
+Rel(payout_service_component, repository, "CRUD")
+Rel(payout_service_component, fallback, "fallback")
+Rel(payout_service_component, mapper, "mapping")
+Rel(payout_service_component, merchant_service_component, "calls")
+Rel(transaction_service_component, repository, "CRUD")
+Rel(transaction_service_component, fallback, "fallback")
+Rel(transaction_service_component, mapper, "mapping")
+Rel(transaction_service_component, merchant_service_component, "calls")
+Rel(merchant_service_component, repository, "calls")
+Rel(webhook_service_component, fallback, "fallback")
+Rel(repository, database, "JDBC (SQL)")
+Rel(library, observability, "OTLP")
+Rel(controller, authentication_service_component, "fetch authentication")
+Rel(payout_scheduler, webhook_service_component, "update operation status")
+Rel(transaction_scheduler, webhook_service_component, "update operation status")
+Rel(webhook_scheduler, repository, "Finalize process of payout / transaction")
+Rel(webhook_service_component, webhook_client, "calls")
+Rel(webhook_client, webhook_service, "REST API calls")
+
+@enduml

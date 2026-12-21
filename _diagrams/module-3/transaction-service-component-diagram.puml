@@ -1,0 +1,65 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #3 component diagram [Type: C4, Level: 3]
+
+Container_Ext(keycloak, "Keycloak", "", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "", "Centralization of common components of system")
+Container_Ext(individuals_api, "individuals-api", "Spring Boot WebFlux", "Gateway of system")
+Container_Ext(wallet_service, "wallet-service", "Spring Boot", "Manager of person's wallets")
+Container_Ext(kafka, "Kafka", "Apache Kafka", "Event Bus")
+
+Container_Boundary(transaction_service, "transaction-service") {
+    Component(controller, "TransactionRestController", "Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_advice, "TransactionRestControllerExceptionHandler", "Spring Aspect", "Handle all the errors which occurred while handle requests; Produce ProblemDetail response to client;")
+    Component(service_aspect, "ReservationServiceAspect, TransactionServiceAspect, WebhookEventKafkaConsumerAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(transaction_service_component, "TransactionService, _DepositTransactionService, _TransferTransactionService, _WithdrawalTransactionService, _TransactionHandler", "Service component", "Process all the requests which were received from controller")
+    Component(fee_service_component, "FeeService", "Service component", "Evaluates fee value")
+    Component(token_service_component, "TokenService", "Service component", "Requests and stores service access JWT")
+    Component(wallet_service_component, "WalletService", "Service component", "Handle requests to wallet-service")
+    Component(reservation_service_component, "ReservationService", "Service component", "Handle requests to wallet-service")
+    Component(keycloak_client, "KeycloakServiceRestClient", "HTTP Service Client", "Interact with Keycloak API over HTTP;")
+    Component(wallet_service_client, "WalletApiClient, ReservationApiClient", "HTTP Service Client", "Interact with wallet-service API over HTTP;")
+    Component(repository, "TransactionRepository", "JPA Repository", "Handle of basic CRUD operations over person entities")
+    ComponentDb(database, "Transaction Service DB", "PostgreSQL", "Service data storage")
+    ComponentDb(cache, "InitTransactionRepository", "In-memory repository", "Storage of initialize transaction operations")
+    Component(scheduler, "TransactionScheduler", "Spring Scheduler", "Handler of TRANSFER transactions")
+    Component(mapper, "TransactionMapper", "Map Struct", "Map DTO to valid entity")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+    Component(kafka_consumer, "WebhookEventKafkaConsumer", "Spring Kafka Consumer", "payment.status.updated event consumer")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid Bearer JWT; Adjust service as an OAuth2.0 both resource and client server;")
+}
+
+Rel(individuals_api, transaction_service, "requests over HTTP")
+Rel(controller, controller_advice, "error handle")
+Rel(controller, service_aspect, "calls")
+Rel(service_aspect, transaction_service_component, "calls")
+Rel(transaction_service_component, fee_service_component, "evaluate fee")
+Rel(transaction_service_component, wallet_service_component, "process wallet")
+Rel(transaction_service_component, reservation_service_component, "reserve wallet sufficient")
+Rel(transaction_service_component, repository, "calls")
+Rel(transaction_service_component, cache, "calls")
+Rel(transaction_service_component, mapper, "mapping")
+Rel(transaction_service_component, fallback, "fallback")
+Rel(repository, database, "JDBC (SQL)")
+Rel(wallet_service_component, token_service_component, "get access JWT")
+Rel(wallet_service_component, wallet_service_client, "calls")
+Rel(wallet_service_component, fallback, "fallback")
+Rel(reservation_service_component, token_service_component, "get access JWT")
+Rel(reservation_service_component, wallet_service_client, "calls")
+Rel(reservation_service_component, fallback, "fallback")
+Rel(token_service_component, keycloak_client, "get access JWT")
+Rel(wallet_service_client, wallet_service, "REST API call")
+Rel(keycloak_client, keycloak, "REST API call")
+Rel(service_aspect, library, "Observability / Handle of errors")
+Rel(library, observability, "OTLP")
+Rel(scheduler, wallet_service_component, "transfer request")
+Rel(scheduler, transaction_service_component, "complete transaction")
+Rel(scheduler, cache, "remove processed operation")
+Rel(kafka_consumer, kafka, "consume event")
+Rel(kafka_consumer, transaction_service_component, "update transaction status")
+Rel(security_config, keycloak, "calls")
+
+@enduml

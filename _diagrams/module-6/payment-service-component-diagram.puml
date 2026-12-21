@@ -1,0 +1,64 @@
+@startuml component
+!include <C4/C4_Component>
+!include <C4/C4_Container>
+
+title Module #6 component diagram [Type: C4, Level: 3]
+
+Container_Ext(keycloak, "Keycloak", "", "Centralisation of keystore; Provide of access, refresh and service JWT issue; Person data store;")
+Container_Ext(observability, "Prometheus / Zipkin / Loki", "Metrics, logs, traces", "System observability")
+Container_Ext(library, "Project library", "", "Centralization of common components of system")
+Container_Ext(individuals_api, "individuals-api", "Spring Boot WebFlux", "Gateway of system")
+Container_Ext(kafka, "Kafka", "Apache Kafka", "Event Bus")
+Container_Ext(fake_payment_provider_service, "fake-payment-provider-service", "Spring Boot", "Emulator of external payment provider")
+
+Container_Boundary(payment_service, "payment-service") {
+    Component(controller, "PaymentRestController", "Spring Boot REST controller", "Receives all the requests to service")
+    Component(controller_advice, "PaymentRestControllerExceptionHandler", "Spring Aspect", "Handle all the errors which occurred while handle requests; Produce ProblemDetail response to client;")
+    Component(payout_service_aspect, "PayoutServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(transaction_service_aspect, "TransactionServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(payment_service_aspect, "PaymentServiceAspect", "Spring Aspect", "Encapsulates handle of error and interaction with common project library")
+    Component(authorization_service_component, "AuthorizationService", "Spring Service Component", "Build Basic authorization header")
+    Component(payment_service_component, "PaymentService", "Spring Service Component", "Process incoming payment requests")
+    Component(payout_service_component, "PayoutService", "Spring Service Component", "Process incoming payout requests")
+    Component(transaction_service_component, "TransactionService", "Spring Service Component", "Process incoming transaction requests")
+    Component(repository, "PaymentMethodDefinitionRepository, PaymentMethodRepository, PaymentMethodRequiredFieldRepository, PaymentRepository", "Handle of basic CRUD operations over service entities")
+    Component(fallback, "Fallback", "Resilience4j", "resilience4j handle")
+    Component(security_config, "SecurityConfiguration", "Spring Security configuration", "Verify requests to: /v1/api/** have got a valid Bearer JWT; Adjust service as an OAuth2.0 resource server;")
+    Component(payment_scheduler, "PaymentScheduler", "Spring Scheduler", "Async process of payment")
+    ComponentDb(database, "Payment Service DB", "PostgreSQL", "Service data storage")
+    Component(kafka_consumer, "WebhookEventKafkaConsumer", "Spring Component", "Handle incoming events")
+    Component(payout_client, "PayoutApiClient", "HTTP Service Client", "Interact with fake-payment-provider-service API over HTTP;")
+    Component(transaction_client, "TransactionApiClient", "HTTP Service Client", "Interact with fake-payment-provider-service API over HTTP;")
+}
+
+Rel(individuals_api, payment_service, "requests over HTTP")
+Rel(controller, controller_advice, "error handle")
+Rel(controller, payment_service_aspect, "calls")
+Rel(payment_service_aspect, payment_service_component, "calls")
+Rel(payment_service_component, repository, "CRUD")
+Rel(repository, database, "JDBC (SQL)")
+Rel(payment_scheduler, payment_service_component, "handle payment")
+Rel(payout_service_aspect, library, "Observability / Handle of errors")
+Rel(transaction_service_aspect, library, "Observability / Handle of errors")
+Rel(payment_service_aspect, library, "Observability / Handle of errors")
+Rel(library, observability, "OTLP")
+Rel(payment_service_component, payout_service_aspect, "calls")
+Rel(payment_service_component, transaction_service_aspect, "calls")
+Rel(payment_service_component, fallback, "fallback")
+Rel(payout_service_aspect, payout_service_component, "process")
+Rel(payout_service_component, fallback, "fallback")
+Rel(payout_service_component, repository, "CRUD")
+Rel(payout_service_component, payout_client, "calls")
+Rel(payout_service_component, authorization_service_component, "get authorization")
+Rel(payout_client, fake_payment_provider_service, "REST API calls")
+Rel(transaction_service_aspect, transaction_service_component, "process")
+Rel(transaction_service_component, fallback, "fallback")
+Rel(transaction_service_component, repository, "CRUD")
+Rel(transaction_service_component, transaction_client, "calls")
+Rel(transaction_service_component, authorization_service_component, "get authorization")
+Rel(transaction_client, fake_payment_provider_service, "REST API calls")
+Rel(security_config, keycloak, "calls")
+Rel(kafka_consumer, repository, "update payment status")
+Rel(kafka_consumer, kafka, "get events")
+
+@enduml

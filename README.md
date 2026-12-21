@@ -73,14 +73,14 @@ ___
 #### Диаграммы модулей (C4 / UML)
 |Порядковый номер модуля|Разрабатываемый в рамках модуля сервис|UML-диаграммы модуля|C4-диаграммы модуля|
 |------|----------------------|------|-------------------|
-|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/master/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-1/component-diagram.puml)|
-|#2|[person-service](https://github.com/U-235-92/payment-system/tree/master/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-2)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-2/component-diagram.puml)|
-|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/master/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/master/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-3)||
-|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/master/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-4)||
-|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/master/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-5)||
-|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/master/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-6)||
-|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/master/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-7)||
-|#8|[notification-service]()|[ссылка]()||
+|#1|[individuals-api](https://github.com/U-235-92/payment-system/tree/master/individuals-api)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-1)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-1/individuals-api-component-diagram.puml)|
+|#2|[person-service](https://github.com/U-235-92/payment-system/tree/master/person-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-2)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-2/person-service-component-diagram.puml)|
+|#3|[transaction-service](https://github.com/U-235-92/payment-system/tree/master/transaction-service)<br> [wallet-service](https://github.com/U-235-92/payment-system/tree/master/wallet-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-3)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-3/transaction-service-component-diagram.puml) <br>[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-3/wallet-service-component-diagram.puml)|
+|#4|[currency-rate-service](https://github.com/U-235-92/payment-system/tree/master/currency-rate-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-4)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-4/currency-rate-service-component-diagram.puml)|
+|#5|[fake-payment-provider-service](https://github.com/U-235-92/payment-system/tree/master/fake-payment-provider-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-5)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-5/fake-payment-provider-service-component-diagram.puml)|
+|#6|[payment-service](https://github.com/U-235-92/payment-system/tree/master/payment-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-6)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-6/payment-service-component-diagram.puml)|
+|#7|[webhook-service](https://github.com/U-235-92/payment-system/tree/master/webhook-service)|[ссылка](https://github.com/U-235-92/payment-system/tree/master/_diagrams/module-7)|[ссылка](https://github.com/U-235-92/payment-system/blob/master/_diagrams/module-7/webhook-service-component-diagram.puml)|
+|#8|[notification-service]()|||
 ___
 ## Состав сервисов <a id="services"></a>
 
@@ -320,6 +320,31 @@ curl -X POST http://localhost:8081/api/v1/wallet/create \
 
 # Get wallet info
 curl -X GET http://localhost:8081/api/v1/wallet/info/REPLACE_ON_UUID
+```
+___
+#### Пользователи (создание / информация / удаление / логин) 
+```
+# See API details: individuals-api/openapi/individuals-api-service-api-specification.yaml
+# Create person
+
+curl http://localhost:8081/api/v1/person/create-person \
+-H "Content-Type: application/json" \
+-d '{ "username": "person", "password": "123", "confirm_password": "123", "first_name": "Firstname", "last_name": "Lastname", "email": "person@post.aq", "phone_number": "12345678901", "passport_number": "1234567890", "active": true, "country": { "name": "Country", "code": "CTR" }, "address": { "state": "State", "city": "City", "address": "Address Street", "zipCode": "zip_code" } }'
+
+# Get person info
+
+curl -X GET http://localhost:8081/api/v1/person/get-person-info
+
+# Delete person
+
+curl -X DELETE http://localhost:8081/api/v1/person/delete-person/PERSON_KEYCLOAK_UUID
+
+#Login person
+
+curl -X POST http://localhost:8081/api/v1/person/login-person \
+-H "Content-Type: application/json" \
+-d '{ "email": "person@post.aq", "password": "123" }'
+
 ```
 ___
 ### Автоматическое <a id="autotest"></a>

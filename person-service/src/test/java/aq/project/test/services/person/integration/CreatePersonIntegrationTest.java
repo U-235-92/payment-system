@@ -84,6 +84,39 @@ public class CreatePersonIntegrationTest {
     }
 
     @Test
+    public void successCreatePersonOnDuplicatCountry() {
+//        Arrange
+        UUID firstPersonKeycloakId = UUID.randomUUID();
+        UUID secondPersonKeycloakId = UUID.randomUUID();
+
+        String firstEmail= "first@mail.aq";
+        String secondEmail = "second@mail.aq";
+
+        String countryCode = "ATA";
+        String countryName = "Antarctica";
+
+        CreatePersonRequestDto firstPersonServiceCreatePersonRequestDto = getValidCreatePersonRequestDto();
+        firstPersonServiceCreatePersonRequestDto.setPersonKeycloakId(firstPersonKeycloakId);
+        firstPersonServiceCreatePersonRequestDto.setEmail(firstEmail);
+
+        firstPersonServiceCreatePersonRequestDto.getCountry().setName(countryName);
+        firstPersonServiceCreatePersonRequestDto.getCountry().setCode(countryCode);
+
+        CreatePersonRequestDto secondPersonServiceCreatePersonRequestDto = getValidCreatePersonRequestDto();
+        secondPersonServiceCreatePersonRequestDto.setPersonKeycloakId(secondPersonKeycloakId);
+        secondPersonServiceCreatePersonRequestDto.setEmail(secondEmail);
+
+        secondPersonServiceCreatePersonRequestDto.getCountry().setName(countryName);
+        secondPersonServiceCreatePersonRequestDto.getCountry().setCode(countryCode);
+
+//        Act & Assert
+        Assertions.assertDoesNotThrow(() -> personService.createPerson(firstPersonServiceCreatePersonRequestDto));
+        Assertions.assertDoesNotThrow(() -> personService.createPerson(secondPersonServiceCreatePersonRequestDto));
+        Assertions.assertNotNull(personRepository.findByKeycloakId(firstPersonKeycloakId.toString()).get());
+        Assertions.assertNotNull(personRepository.findByKeycloakId(secondPersonKeycloakId.toString()).get());
+    }
+
+    @Test
     public void failCreatePersonOnInvalidPersonServiceCreatePersonRequestDto() {
 //        Arrange
         CreatePersonRequestDto personServiceCreatePersonRequestDto = getInvalidCreatePersonRequestDto();

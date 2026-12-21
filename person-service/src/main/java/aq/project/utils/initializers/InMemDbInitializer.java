@@ -25,7 +25,7 @@ public class InMemDbInitializer implements ApplicationRunner {
 
     private Country getTestCountry() {
         Country country = new Country();
-        country.setCode("RU");
+        country.setCode("RUS");
         country.setName("Russia");
         country.setInstantEmbeddedData(new InstantEmbeddedData());
         return country;

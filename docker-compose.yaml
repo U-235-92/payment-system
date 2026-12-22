@@ -273,8 +273,6 @@ services:
       - app-network
     environment:
       OTEL_COLLECTOR_URI: http://otel-collector:4318/v1/traces
-      FLYWAY_DB_BASELINE_VERSION: 1
-      FLYWAY_MIGRATION_SCRIPT_PATH: "classpath:db/migration"
       DB_USERNAME: root
       DB_PASSWORD: root
       DB_HOST: fake-payment-provider-service-db

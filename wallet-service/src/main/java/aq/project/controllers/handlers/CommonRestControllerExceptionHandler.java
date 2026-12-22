@@ -46,7 +46,7 @@ public class CommonRestControllerExceptionHandler {
             HttpServletRequest request,
             EntityNotFoundException e
     ) {
-        HttpStatus status = HttpStatus.BAD_REQUEST;
+        HttpStatus status = HttpStatus.NOT_FOUND;
 
         controllerExceptionLogger.logException(e, status);
 
